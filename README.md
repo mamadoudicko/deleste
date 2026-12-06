@@ -2,7 +2,17 @@
 
 Never run out of disk because of AI.
 
-Deleste shows what your AI tools take on your disk and safely gives the space back. It is a small macOS app that lives in the menu bar. It is free, open source and fully local.
+Deleste shows what your AI tools take on your disk and safely gives the space back. It is free, open source and fully local.
+
+**Get the app**, which lives in your menu bar: [download the disk image](https://github.com/mamadoudicko/deleste/releases/latest), then see [Installation](#installation) for the first opening.
+
+**Or add the skill to your coding agent**, with nothing else to install:
+
+```sh
+npx skills add mamadoudicko/deleste --skill deleste -g -a claude-code
+```
+
+Then ask your agent what AI tools are taking on your disk.
 
 ![Deleste's window: the AI footprint, free space, and a list of items with a verdict and a reason each](docs/screenshot.png)
 
