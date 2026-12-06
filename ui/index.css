@@ -1,0 +1,172 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Deleste's colours, given to shadcn's tokens. Dark follows the Mac's appearance. */
+:root {
+  --background: #f4f5f8;
+  --foreground: #18202b;
+  --card: #ffffff;
+  --card-foreground: #18202b;
+  --popover: #ffffff;
+  --popover-foreground: #18202b;
+  --primary: #2d6ff2;
+  --primary-foreground: #ffffff;
+  --secondary: #f8f9fb;
+  --secondary-foreground: #18202b;
+  --muted: #f8f9fb;
+  --muted-foreground: #667085;
+  --accent: #f8f9fb;
+  --accent-foreground: #18202b;
+  --destructive: #c2410c;
+  --border: #e3e6ec;
+  --input: #cfd4dd;
+  --ring: #2d6ff2;
+  --radius: 0.625rem;
+  /* The three verdicts. */
+  --safe: #12805c;
+  --ask: #b25e09;
+  --keep: #6b7280;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #151619;
+    --foreground: #eceef1;
+    --card: #1e2024;
+    --card-foreground: #eceef1;
+    --popover: #1e2024;
+    --popover-foreground: #eceef1;
+    --primary: #5b9dff;
+    --primary-foreground: #0c1424;
+    --secondary: #191b1f;
+    --secondary-foreground: #eceef1;
+    --muted: #191b1f;
+    --muted-foreground: #969fad;
+    --accent: #191b1f;
+    --accent-foreground: #eceef1;
+    --destructive: #f0a94a;
+    --border: #2c2f36;
+    --input: #4a4f5a;
+    --ring: #5b9dff;
+    --safe: #3fcf8e;
+    --ask: #f0a94a;
+    --keep: #8b93a1;
+  }
+}
+
+@theme inline {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  --font-heading: var(--font-sans);
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-safe: var(--safe);
+  --color-ask: var(--ask);
+  --color-keep: var(--keep);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  /* 15px makes shadcn's small text 13px, the size of text in a Mac window. */
+  html {
+    @apply font-sans;
+    font-size: 15px;
+    -webkit-font-smoothing: antialiased;
+  }
+  html,
+  body,
+  #app {
+    height: 100%;
+  }
+  #app {
+    display: flex;
+    flex-direction: column;
+  }
+  /* A desktop window, not a web page: nothing is selectable unless it says so. */
+  body {
+    @apply bg-background text-foreground text-sm;
+    cursor: default;
+    user-select: none;
+    -webkit-user-select: none;
+    overflow: hidden;
+  }
+}
+
+/* Pending and streaming: the small motions that say work is under way. */
+.dots {
+  display: inline-flex;
+  gap: 3px;
+}
+.dots > span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--primary);
+  animation: dot 1.2s ease-in-out infinite;
+}
+.dots > span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.dots > span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes dot {
+  0%, 60%, 100% { opacity: 0.25; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-3px); }
+}
+
+.shimmer {
+  color: transparent;
+  background: linear-gradient(90deg, var(--muted-foreground) 35%, var(--foreground) 50%, var(--muted-foreground) 65%) 0 0 / 250% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  animation: shimmer 1.8s linear infinite, step-in 0.25s ease-out;
+}
+@keyframes shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -150% 0; }
+}
+@keyframes step-in {
+  from { opacity: 0; transform: translateY(3px); }
+}
+
+.caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: var(--primary);
+  animation: caret 0.9s steps(2) infinite;
+}
+@keyframes caret {
+  50% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dots > span, .shimmer, .caret { animation: none; }
+  .shimmer { color: var(--muted-foreground); background: none; }
+}
