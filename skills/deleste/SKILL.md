@@ -5,15 +5,13 @@ description: Show how much disk space AI tools (Claude Code, Codex, Cursor, Open
 
 # Deleste
 
-Deleste measures what AI tools store on this Mac and removes what the user chooses after reading the list. This skill runs `deleste-cli`, which uses the same rules and the same removal code as the Deleste app. Do not reimplement any of it with shell commands: never delete these files yourself with `rm`, `mv` or `git`.
+Deleste measures what AI tools store on this Mac and removes what the user chooses after reading the list. This skill runs the `deleste-cli` program bundled with it, which uses the same rules and the same removal code as the Deleste app. Do not reimplement any of it with shell commands: never delete these files yourself with `rm`, `mv` or `git`.
 
-## 1. Find the tool
+## 1. The program
 
-Run `deleste-cli` with no arguments. If the command is not found, tell the user it is needed and how to get it, and wait for them to agree before installing:
+Run `command -v deleste-cli`. If it prints a path, the user built the program themselves: use that one. Otherwise use the one in this skill's own folder, `bin/deleste-cli`, next to this file, by its full path. Nothing needs installing, and it needs no network.
 
-```sh
-cargo install --git https://github.com/mamadoudicko/deleste deleste-cli
-```
+Below, `deleste-cli` means whichever of the two you found. The program's own messages also say `deleste-cli`.
 
 ## 2. Show the list
 
