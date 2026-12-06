@@ -4,6 +4,8 @@ Never run out of disk because of AI.
 
 Deleste shows what your AI tools take on your disk and safely gives the space back. It is a small macOS app that lives in the menu bar. It is free, open source and fully local.
 
+![Deleste's window: the AI footprint, free space, and a list of items with a verdict and a reason each](docs/screenshot.png)
+
 - Nothing leaves your Mac. The app makes no network calls.
 - Nothing is removed without your review.
 - You choose each time: delete permanently, or move to the Trash so you can put things back.
@@ -14,7 +16,7 @@ Deleste measures what Claude Code, Codex and Cursor store, and lists what can be
 
 | Verdict | Meaning |
 |---|---|
-| Safe | Can be recreated or put back. Selected by default. |
+| Safe | Deleste has proof it is no longer needed: its tool recreates it, replaced it, or the project it belonged to is gone. Selected by default. |
 | Ask | You decide. Listed, not selected. |
 | Keep | In use right now, or git can't confirm it is safe. Cannot be selected until that changes. |
 
@@ -23,13 +25,13 @@ Deleste lists these for removal:
 | Item | Action | Safe when |
 |---|---|---|
 | Claude Code conversations, with their side files | Deleted, or moved to the Trash if you prefer | The project folder is gone and the conversation is closed and unused for 7 days |
-| Dependency and build folders inside work copies created by agents | Deleted | Git ignores the folder, tracks nothing in it, and the work copy is idle for 7 days |
+| Dependency and build folders inside work copies created by agents (`node_modules`, `.next`, `target`, `.venv` and similar) | Deleted | Git ignores the folder, tracks nothing in it, and the work copy is idle for 7 days |
 | Cursor's old chat database backup | Deleted, or moved to the Trash if you prefer | Cursor is quit and the backup is at least 7 days older than the database |
 | Cursor's caches and logs | Deleted | Cursor is quit |
 | Older versions of Cursor extensions | Deleted, or moved to the Trash if you prefer | Cursor is quit, runs another version, and has marked this one as unused |
 | Older versions of Claude Code's own program | Deleted, or moved to the Trash if you prefer | Never: always Ask |
 | Codex conversations | Deleted, or moved to the Trash if you prefer | Never: always Ask |
-| Whole work copies created by agents | Deleted, or moved to the Trash if you prefer | Never: always Ask. The row says whether git found changes that were never committed |
+| Whole work copies created by agents | Deleted, or moved to the Trash if you prefer | Never: always Ask. The row says whether git found changes that were never committed. Its commits and branch stay in the repository; run `git worktree prune` there afterwards to clear git's record of the folder |
 
 Everything else is measured only, such as Cursor's chat database, the extensions Cursor runs and each tool's settings. That is why the rows add up to less than the footprint.
 
@@ -37,7 +39,7 @@ Cursor being open doesn't block removal by itself. The old backup and older exte
 
 Claude Code removes its own conversations after 30 days (its `cleanupPeriodDays` setting), so each conversation row says how long until that happens. A work copy with changes that were never committed says Claude Code won't remove it by itself.
 
-Keep is only for what is in use right now (an open conversation, Cursor's caches while Cursor runs, a work copy an open conversation is using, a Codex conversation that changed in the last hour) and for folders git can't vouch for. Anything recent or unclear is Ask: it is listed and never selected for you.
+Keep is only for what is in use right now (an open conversation, Cursor's caches while Cursor runs, a work copy an open conversation is using, a Codex conversation that changed in the last hour) and for folders git can't vouch for. A conversation whose id appears twice is also Keep, because Deleste can't tell the copies apart. Anything recent or unclear is Ask: it is listed and never selected for you.
 
 Removal is permanent by default, since the point is to give space back. The review sheet has a "Delete permanently" box: untick it and everything except recreated folders goes to the Trash instead. Deleste remembers the choice.
 
@@ -45,9 +47,19 @@ Every item is checked again at the moment of removal. If it changed since the sc
 
 The menu bar icon fills in when free space is low. If you turn the watch on, Deleste checks every few hours and sends one notification when free space is low and something can be recovered. It never removes anything on its own.
 
+## What it never touches
+
+- Anything outside these folders: `~/.claude/projects`, `~/.claude/file-history`, `~/.claude/session-env`, `~/.local/share/claude/versions`, `~/.codex/sessions`, `~/.codex/archived_sessions`, `~/.cursor/extensions`, `~/Library/Application Support/Cursor`, and work copies created by agents (`.claude/worktrees` inside a project, `~/.cursor/worktrees`, `~/.codex/worktrees`).
+- Cursor's chat database (`state.vscdb`), its settings and the extensions it runs.
+- The version of Claude Code you use, and any tool's settings, memory or plugins.
+- Your projects themselves: in a work copy, only the folders named above, or the whole work copy if you choose it.
+- Anything reached through a link.
+
+The list lives in `is_approved_root` in `core/src/domain.rs`.
+
 ## Installation
 
-Deleste runs on macOS 10.13 or later. Download the disk image for your Mac from the Releases page:
+Deleste runs on macOS 11 or later. Download the disk image for your Mac from the [Releases page](https://github.com/mamadoudicko/deleste/releases):
 
 - `Deleste_<version>_aarch64.dmg` for a Mac with Apple silicon (M1 or later).
 
@@ -78,7 +90,7 @@ npm run app           # build target/release/bundle/macos/Deleste.app
 npm run check         # type-check, format check, lints, all tests
 ```
 
-`deleste --print-scan` prints what a scan finds as JSON and exits. It changes nothing.
+`Deleste.app/Contents/MacOS/deleste --print-scan` prints what a scan finds as JSON and exits. It changes nothing. The output holds conversation titles and paths from your Mac, so read it before pasting it into an issue.
 
 ## How the code is laid out
 
@@ -93,6 +105,10 @@ core/      The rules (Rust). No file, network or process access: it sees the
 
 Removal goes through one type, `AllowedPath`, which can only be built for a path strictly inside an approved folder. Links are never followed.
 
+## Reporting a problem
+
+If Deleste removed, or offered to remove, something it should not have, please report it privately: see `SECURITY.md`.
+
 ## Licence
 
 MIT
@@ -103,4 +119,4 @@ The rules for agents are in `AGENTS.md`, the shared convention read by Codex, Cu
 
 ## Supporting another AI tool
 
-Each tool is one small adapter in `core/src/agents/` that implements `Agent`: what the tool has open, what could be removed and where its work copies are, and what it takes on disk. To add one, add it to `Tool` in `domain.rs`, write the adapter, list it in `agents::all()` and give it a name in `ui/format.ts`. A tool that stores nothing on a Mac is not shown. If the adapter removes anything from a new folder, that folder must also be approved in `domain.rs`, which needs a human review.
+Each tool is one small module in `core/src/agents/` that implements `Agent`: what the tool has open, what could be removed and where its work copies are, and what it takes on disk. To add one, add it to `Tool` in `domain.rs`, write the module, list it in `agents::all()` and give it a name in `ui/format.ts`. A tool that stores nothing on a Mac is not shown. If the module lists anything from a new folder, that folder must also be approved in `domain.rs`, which needs a human review.
