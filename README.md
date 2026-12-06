@@ -12,7 +12,7 @@ Deleste shows what your AI tools take on your disk and safely gives the space ba
 
 ## What it does
 
-Deleste measures what Claude Code, Codex and Cursor store, and lists what can be removed. Each item gets a verdict and a one-line reason.
+Deleste measures what Claude Code, Codex, Cursor and OpenCode store, and the models downloaded by Ollama, LM Studio and Hugging Face tools. It lists what can be removed. Each item gets a verdict and a one-line reason.
 
 | Verdict | Meaning |
 |---|---|
@@ -33,9 +33,12 @@ Deleste lists these for removal:
 | Codex conversations | Deleted, or moved to the Trash if you prefer | Never: always Ask |
 | Codex's logs (`logs_*.sqlite` with their side files) | Deleted | Codex is not running |
 | Codex's temporary files (`~/.codex/.tmp`) | Deleted | Never: always Ask, and Keep while Codex runs |
-| Whole work copies created by agents | Deleted, or moved to the Trash if you prefer | Never: always Ask. The row says whether git found changes that were never committed. Its commits and branch stay in the repository; run `git worktree prune` there afterwards to clear git's record of the folder |
+| Whole work copies created by agents | Deleted, or moved to the Trash if you prefer | Never: always Ask. The row says whether git found changes that were never committed. If some commits were never pushed, the row says so. Its commits and branch stay in the repository. After a permanent removal, Deleste asks git to drop its record of the folder (`git worktree prune`) |
+| OpenCode's logs | Deleted | OpenCode is not running |
+| OpenCode's undo snapshots | Deleted, or moved to the Trash if you prefer | Never: always Ask, and Keep while OpenCode runs |
+| Models downloaded by LM Studio or Hugging Face tools, one row each | Deleted, or moved to the Trash if you prefer | Never: always Ask |
 
-Everything else is measured only, such as Cursor's chat database, the extensions Cursor runs and each tool's settings. That is why the rows add up to less than the footprint.
+Everything else is measured only, such as Cursor's chat database, OpenCode's conversations, Ollama's models, the extensions Cursor runs and each tool's settings. Where a tool has its own way to shrink these (Cursor's "Delete Old Chats", `opencode session delete`, `ollama rm`), Deleste names it. That is why the rows add up to less than the footprint.
 
 What is left after that is each tool itself. Under "What makes this up", Deleste says how much each tool keeps of its own and that it only goes if you uninstall the tool and delete its folder yourself, which loses its settings, sign-in and conversations. Deleste never does that for you.
 
@@ -53,10 +56,12 @@ The menu bar icon fills in when free space is low. If you turn the watch on, Del
 
 ## What it never touches
 
-- Anything outside these folders: `~/.claude/projects`, `~/.claude/file-history`, `~/.claude/session-env`, `~/.local/share/claude/versions`, `~/.codex` (only its logs, temporary files and conversations), `~/.cursor/extensions`, `~/Library/Application Support/Cursor`, and work copies created by agents (`.claude/worktrees` inside a project, `~/.cursor/worktrees`, `~/.codex/worktrees`).
+- Anything outside these folders: `~/.claude/projects`, `~/.claude/file-history`, `~/.claude/session-env`, `~/.local/share/claude/versions`, `~/.codex` (only its logs, temporary files and conversations), `~/.cursor/extensions`, `~/Library/Application Support/Cursor`, `~/.local/share/opencode` (only its logs and undo snapshots), `~/.lmstudio/models`, `~/.cache/lm-studio/models`, `~/.cache/huggingface/hub`, and work copies created by agents (`.claude/worktrees` inside a project, `~/.cursor/worktrees`, `~/.codex/worktrees`).
 - Cursor's chat database (`state.vscdb`), its settings and the extensions it runs.
 - The version of Claude Code you use, and any tool's settings, memory or plugins.
 - Codex's state, sign-in, plugins and program parts.
+- OpenCode's conversations and its `auth.json`, which holds your keys.
+- Ollama's models: a model there is split into shared pieces, so only `ollama rm` removes one cleanly.
 - Your projects themselves: in a work copy, only the folders named above, or the whole work copy if you choose it.
 - Anything reached through a link.
 

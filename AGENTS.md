@@ -17,7 +17,7 @@ A small macOS app that shows what AI tools store on disk and removes some of it 
 ## Safety rules that must hold
 
 1. Unknown, unreadable or recent is never Safe. It is Ask, so the user can still decide. Keep is only for what is in use right now, or a folder git can't vouch for. A tool being open is not enough for Keep: only the files it is using are kept.
-2. Only `Remover` removes anything, and it accepts only `AllowedPath`.
+2. Only `Remover` removes anything, and it accepts only `AllowedPath`. The one other write is `git worktree prune`, run after a work copy was deleted for good, so git drops its record of a folder that no longer exists.
 3. Approved folders are listed in `domain.rs`. Do not widen them without asking.
 4. Removal is permanent by default, because the point is to give space back. The review sheet always shows the "Delete permanently" choice and says what can't be put back; unticking it sends everything except folders a tool recreates to the Trash. The choice is remembered in `settings.rs`.
 5. Links are never followed.
