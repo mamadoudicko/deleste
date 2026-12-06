@@ -1,8 +1,11 @@
 name: Check
 
 # The type-check, format check, lints and every test, including the safety tests.
+# A pull request can only be merged once this passes.
 on:
   pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
