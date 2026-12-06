@@ -1,0 +1,15 @@
+[package]
+name = "deleste-cli"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Deleste without the window: a numbered list of what AI tools store, and removal of the numbers you choose."
+
+[dependencies]
+deleste-adapters = { path = "../adapters" }
+deleste-core = { path = "../core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[lints]
+workspace = true
