@@ -8,15 +8,21 @@
 pub(crate) mod claude_code;
 mod codex;
 mod cursor;
+mod hugging_face;
+mod lm_studio;
+mod ollama;
+mod opencode;
 
-use crate::domain::{Item, Tool};
+use crate::domain::{Item, Kind, Target, Tool};
 use crate::ports::{Entry, EntryKind, Ports};
+use crate::rules;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 pub(crate) const CONVERSATIONS: &str = "Conversations";
 pub(crate) const WORK_COPIES: &str = "Work copies created by agents";
 pub(crate) const OTHER: &str = "Settings, caches and other";
+pub(crate) const MODELS: &str = "Models";
 
 pub trait Agent {
     fn tool(&self) -> Tool;
@@ -41,8 +47,16 @@ pub trait Agent {
 }
 
 /// Every supported tool.
-pub fn all() -> [&'static dyn Agent; 3] {
-    [&claude_code::ClaudeCode, &codex::Codex, &cursor::Cursor]
+pub fn all() -> [&'static dyn Agent; 7] {
+    [
+        &claude_code::ClaudeCode,
+        &codex::Codex,
+        &cursor::Cursor,
+        &opencode::OpenCode,
+        &ollama::Ollama,
+        &lm_studio::LmStudio,
+        &hugging_face::HuggingFace,
+    ]
 }
 
 #[derive(Default)]
@@ -69,6 +83,53 @@ pub(crate) fn worktrees_under(ports: Ports, base: &Path) -> Vec<PathBuf> {
         }
     }
     found
+}
+
+/// One downloaded model: a folder directly or deeper inside `root`.
+pub(crate) fn model(
+    ports: Ports,
+    home: &Path,
+    tool: Tool,
+    root: &Path,
+    path: PathBuf,
+    name: &str,
+) -> Item {
+    let last_changed = ports.fs.mtime(&path);
+    let (verdict, reason) = rules::local_model(last_changed, ports.clock.now());
+    Item {
+        id: format!("model:{}", path.display()),
+        tool,
+        kind: Kind::Model,
+        action: Kind::Model.action(),
+        verdict,
+        reason,
+        title: format!("Model {name}"),
+        place: Some(tilde(&path, home)),
+        last_used: last_changed,
+        bytes: 0,
+        resume: None,
+        targets: vec![Target {
+            path,
+            root: root.to_path_buf(),
+        }],
+    }
+}
+
+/// A tool's folder split into its models and everything else.
+pub(crate) fn models_and_other(
+    ports: Ports,
+    folder: &Path,
+    models: &str,
+) -> Vec<(&'static str, u64)> {
+    ports
+        .fs
+        .list(folder)
+        .into_iter()
+        .map(|entry| {
+            let category = if entry.name == models { MODELS } else { OTHER };
+            (category, ports.fs.size(&entry.path))
+        })
+        .collect()
 }
 
 pub(crate) fn dirs(ports: Ports, dir: &Path) -> Vec<Entry> {
