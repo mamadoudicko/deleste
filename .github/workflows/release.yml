@@ -1,10 +1,11 @@
 name: Release
 
-# Pushing a tag such as v0.2.0 builds the app and packs the skill from that
-# tag, attests both, and publishes them as a release with their checksums.
+# Merging the release pull request lands a commit named "release: 0.2.0" on
+# main. This then builds the app and packs the skill from that commit, attests
+# both, and publishes them as a release with their checksums.
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
 
 permissions:
   contents: write
@@ -13,6 +14,7 @@ permissions:
 
 jobs:
   release:
+    if: "${{ startsWith(github.event.head_commit.message, 'release: ') }}"
     runs-on: macos-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -22,6 +24,14 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Read the version
+        run: echo "VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
+      - name: Stop if this version is already released
+        run: |
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "v$VERSION is already released."
+            exit 1
+          fi
       - run: rustup component add rustfmt clippy
       - uses: Swatinem/rust-cache@v2
       - run: npm ci
@@ -32,10 +42,10 @@ jobs:
         run: |
           mkdir out
           cp target/release/bundle/dmg/*.dmg out/
-          # The skill as it is in this tag, with the program a workflow built.
-          tar -czf "out/deleste-skill-${GITHUB_REF_NAME#v}.tar.gz" -C skills deleste
+          # The skill as it is in this commit, with the program a workflow built.
+          tar -czf "out/deleste-skill-$VERSION.tar.gz" -C skills deleste
           (cd out && shasum -a 256 * > SHA256SUMS.txt)
       - uses: actions/attest-build-provenance@v2
         with:
           subject-path: out/*
-      - run: gh release create "$GITHUB_REF_NAME" out/* --title "Deleste ${GITHUB_REF_NAME#v}" --generate-notes
+      - run: gh release create "v$VERSION" out/* --target "$GITHUB_SHA" --title "Deleste $VERSION" --generate-notes
