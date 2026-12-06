@@ -1,19 +1,28 @@
 name: Skill program
 
-# Builds the command-line program the skill runs, for both kinds of Mac, and
-# commits it into the skill folder. A person never builds the published copy.
-# Run it by hand before a release, so the release ships the program it built.
+# Keeps the program inside the skill folder up to date. When the code it is
+# built from changes on main, this rebuilds it and opens a pull request with
+# the new file. A person never builds the published copy, and nothing reaches
+# main without a pull request.
 on:
+  push:
+    branches: [main]
+    paths: ["core/**", "adapters/**", "cli/**", "Cargo.lock", ".github/build-skill-program.sh"]
   workflow_dispatch:
 
 permissions:
   contents: write
+  pull-requests: write
+  actions: write
   id-token: write
   attestations: write
 
 jobs:
   build:
     runs-on: macos-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCH: skill-program
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,31 +31,27 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Test before building
         run: cargo test -p deleste-core -p deleste-adapters -p deleste-cli
-      - name: Build for Apple silicon and Intel
-        run: |
-          cargo build --release --locked -p deleste-cli --target aarch64-apple-darwin
-          cargo build --release --locked -p deleste-cli --target x86_64-apple-darwin
-      - name: Join them into one program
-        run: |
-          mkdir -p skills/deleste/bin
-          lipo -create -output skills/deleste/bin/deleste-cli \
-            target/aarch64-apple-darwin/release/deleste-cli \
-            target/x86_64-apple-darwin/release/deleste-cli
-          chmod 755 skills/deleste/bin/deleste-cli
-          (cd skills/deleste/bin && shasum -a 256 deleste-cli > deleste-cli.sha256)
-          echo "${GITHUB_SHA}" > skills/deleste/bin/built-from-commit
+      - run: ./.github/build-skill-program.sh
       # A signed record that this file came from this workflow and this commit.
-      # GitHub offers it for public repositories.
       - name: Attest where the program came from
-        if: ${{ !github.event.repository.private }}
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: skills/deleste/bin/deleste-cli
-      - name: Commit the program into the skill
+      - name: Open a pull request with the new program
         run: |
+          git add skills/deleste/bin
+          if git diff --cached --quiet -- skills/deleste/bin/deleste-cli; then
+            echo "The program is already up to date."
+            exit 0
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add skills/deleste/bin
-          git diff --cached --quiet && exit 0
+          git checkout -B "$BRANCH"
           git commit -m "skill: program built from ${GITHUB_SHA::7}"
-          git push origin main
+          git push --force origin "$BRANCH"
+          gh pr view "$BRANCH" --json state -q .state 2>/dev/null | grep -q OPEN \
+            || gh pr create --base main --head "$BRANCH" \
+                 --title "skill: program built from ${GITHUB_SHA::7}" \
+                 --body "Built and attested by the Skill program workflow from ${GITHUB_SHA}. It changes only the files in skills/deleste/bin."
+          # Pull requests opened by a workflow don't start checks by themselves.
+          gh workflow run check.yml --ref "$BRANCH"
