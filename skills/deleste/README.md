@@ -14,7 +14,7 @@ Then ask your agent what AI tools are taking on your disk.
 
 It is the command-line form of Deleste, compiled from the `cli`, `adapters` and `core` folders of this repository. It is one file that runs on Apple silicon and Intel Macs, makes no network calls and needs nothing installed.
 
-Nobody builds it by hand. The workflow `.github/workflows/skill-program.yml` runs the tests, builds it on GitHub's own machine, and commits it here together with:
+Nobody builds it by hand. The workflow `.github/workflows/release-pr.yml` runs the tests, builds it on GitHub's own machine, and commits it here together with:
 
 - `bin/deleste-cli.sha256`: its checksum. Check yours with `shasum -a 256 bin/deleste-cli`.
 - `bin/built-from-commit`: the commit of the source it was built from.
