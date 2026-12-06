@@ -57,11 +57,14 @@ pub trait Git {
     /// Whether a work copy holds changes or new files that were never committed.
     /// `None` when git can't say.
     fn uncommitted(&self, worktree: &Path) -> Option<bool>;
+    /// Whether a work copy has commits that are on no remote. `None` when git can't say.
+    fn unpushed(&self, worktree: &Path) -> Option<bool>;
 }
 
 pub trait Procs {
     fn cursor_running(&self) -> bool;
     fn codex_running(&self) -> bool;
+    fn opencode_running(&self) -> bool;
     fn pid_alive(&self, pid: u32) -> bool;
 }
 

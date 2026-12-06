@@ -29,11 +29,13 @@ pub struct World {
     nodes: BTreeMap<PathBuf, Node>,
     ignored: BTreeSet<PathBuf>,
     uncommitted: BTreeSet<PathBuf>,
+    unpushed: BTreeSet<PathBuf>,
     git_blind: BTreeSet<PathBuf>,
     resolved: BTreeMap<PathBuf, PathBuf>,
     alive: BTreeSet<u32>,
     cursor_running: bool,
     codex_running: bool,
+    opencode_running: bool,
     unreadable: BTreeSet<PathBuf>,
 }
 
@@ -229,6 +231,12 @@ impl World {
         self
     }
 
+    pub fn unpushed(mut self, app: &str, name: &str) -> Self {
+        let path = self.abs(&format!("code/{app}/.claude/worktrees/{name}"));
+        self.unpushed.insert(path);
+        self
+    }
+
     /// Git can't say anything about this work copy.
     pub fn git_blind(mut self, rel: &str) -> Self {
         let path = self.abs(rel);
@@ -277,6 +285,11 @@ impl World {
 
     pub fn codex_running(mut self) -> Self {
         self.codex_running = true;
+        self
+    }
+
+    pub fn opencode_running(mut self) -> Self {
+        self.opencode_running = true;
         self
     }
 }
@@ -384,6 +397,9 @@ impl Git for World {
     fn uncommitted(&self, worktree: &Path) -> Option<bool> {
         (!self.git_blind.contains(worktree)).then(|| self.uncommitted.contains(worktree))
     }
+    fn unpushed(&self, worktree: &Path) -> Option<bool> {
+        (!self.git_blind.contains(worktree)).then(|| self.unpushed.contains(worktree))
+    }
 }
 
 impl Procs for World {
@@ -393,6 +409,10 @@ impl Procs for World {
 
     fn codex_running(&self) -> bool {
         self.codex_running
+    }
+
+    fn opencode_running(&self) -> bool {
+        self.opencode_running
     }
 
     fn pid_alive(&self, pid: u32) -> bool {

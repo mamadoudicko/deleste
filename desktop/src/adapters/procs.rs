@@ -53,6 +53,19 @@ impl Procs for RealProcs {
         })
     }
 
+    /// OpenCode is its app, or a command-line program whose name starts with "opencode".
+    /// When the list of apps can't be read, assume it is running.
+    fn opencode_running(&self) -> bool {
+        self.any_program(|program| {
+            program
+                .to_string_lossy()
+                .contains("/OpenCode.app/Contents/")
+                || program
+                    .file_name()
+                    .is_some_and(|name| name.to_string_lossy().starts_with("opencode"))
+        })
+    }
+
     fn pid_alive(&self, pid: u32) -> bool {
         self.system()
             .is_none_or(|s| s.process(Pid::from_u32(pid)).is_some())

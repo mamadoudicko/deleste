@@ -153,6 +153,7 @@ fn whole_worktree(
     let facts = rules::WorktreeFacts {
         in_use: live.cwds.iter().any(|cwd| cwd.starts_with(worktree)),
         uncommitted: ports.git.uncommitted(worktree),
+        unpushed: ports.git.unpushed(worktree),
         tool_removes_saved_ones: tool == Tool::ClaudeCode,
     };
     let (verdict, reason) = rules::worktree(facts);
@@ -586,6 +587,10 @@ mod tests {
                 "It has changes that were never committed.",
             ),
             (
+                base().unpushed("app", "fix"),
+                "Everything in it is committed, but some commits were never pushed",
+            ),
+            (
                 base().git_blind("code/app/.claude/worktrees/fix"),
                 "Git couldn't check it",
             ),
@@ -884,6 +889,73 @@ mod tests {
         let scan = scan_again(&w.codex_running());
         assert_eq!(item(&scan, "codex-logs").verdict, Verdict::Keep);
         assert_eq!(item(&scan, "codex-tmp").verdict, Verdict::Keep);
+    }
+
+    #[test]
+    fn opencode_lists_its_logs_and_snapshots_and_never_its_database_or_keys() {
+        let data = ".local/share/opencode";
+        let w = World::new()
+            .sized(&format!("{data}/log/a.log"), 50)
+            .sized(&format!("{data}/snapshot/p/objects/x"), 80)
+            .sized(&format!("{data}/opencode.db"), 900)
+            .sized(&format!("{data}/auth.json"), 1)
+            .sized(".opencode/bin/opencode", 300);
+        let scan = scan_again(&w);
+        let logs = item(&scan, "opencode-log");
+        assert_eq!(
+            (logs.verdict, logs.action, logs.bytes),
+            (Verdict::Safe, Action::Delete, 50)
+        );
+        let snapshots = item(&scan, "opencode-snapshot");
+        assert_eq!(
+            (snapshots.verdict, snapshots.kind),
+            (Verdict::Ask, Kind::UndoHistory)
+        );
+        assert_eq!(titled(&scan, "OpenCode").len(), 2);
+        let total: u64 = scan
+            .footprint
+            .iter()
+            .filter(|f| f.tool == Tool::OpenCode)
+            .map(|f| f.bytes)
+            .sum();
+        assert_eq!(total, 1_331);
+
+        let scan = scan_again(&w.opencode_running());
+        assert!(titled(&scan, "OpenCode")
+            .iter()
+            .all(|i| i.verdict == Verdict::Keep));
+    }
+
+    #[test]
+    fn each_downloaded_model_is_listed_as_ask_and_ollama_is_only_measured() {
+        let w = World::new()
+            .sized(".lmstudio/models/pub/big-model/weights.gguf", 4_000)
+            .sized(".lmstudio/settings.json", 5)
+            .sized(".cache/huggingface/hub/models--org--tiny/blobs/a", 700)
+            .sized(".cache/huggingface/hub/datasets--org--set/blobs/a", 200)
+            .sized(".cache/huggingface/hub/.locks/x", 1)
+            .sized(".cache/huggingface/token", 1)
+            .sized(".ollama/models/blobs/sha256-a", 9_000)
+            .sized(".ollama/id_ed25519", 1);
+        let scan = scan_again(&w);
+        let models = titled(&scan, "Model ");
+        assert_eq!(models.len(), 3);
+        assert!(models
+            .iter()
+            .all(|i| i.verdict == Verdict::Ask && i.kind == Kind::Model));
+        assert_eq!(item(&scan, "big-model").title, "Model pub/big-model");
+        assert_eq!(item(&scan, "big-model").bytes, 4_000);
+        assert_eq!(item(&scan, "models--org--tiny").title, "Model org/tiny");
+        assert_eq!(scan.recoverable(), 0);
+        // Ollama's models are counted in the footprint and never listed.
+        assert!(scan.items.iter().all(|i| i.tool != Tool::Ollama));
+        let ollama: u64 = scan
+            .footprint
+            .iter()
+            .filter(|f| f.tool == Tool::Ollama)
+            .map(|f| f.bytes)
+            .sum();
+        assert_eq!(ollama, 9_001);
     }
 
     #[test]

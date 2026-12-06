@@ -52,4 +52,38 @@ fn git_confirms_only_ignored_folders_with_nothing_tracked() {
     assert_eq!(RealGit.uncommitted(&root), Some(true));
     // Outside a repository git can't say.
     assert_eq!(RealGit.uncommitted(&plain), None);
+
+    // No remote has the commit, so it exists on this Mac only.
+    assert_eq!(RealGit.unpushed(&root), Some(true));
+    assert_eq!(RealGit.unpushed(&plain), None);
+}
+
+#[test]
+fn git_forgets_a_deleted_work_copy_and_keeps_the_ones_still_there() {
+    let (_keep, root) = sandbox();
+    let git = |args: &[&str]| {
+        let done = Command::new("/usr/bin/git")
+            .arg("-C")
+            .arg(&root)
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"])
+            .args(args)
+            .output()
+            .expect("git");
+        assert!(done.status.success(), "git {args:?}");
+        String::from_utf8_lossy(&done.stdout).into_owned()
+    };
+    git(&["init", "-q"]);
+    git(&["commit", "-q", "--allow-empty", "-m", "x"]);
+    git(&["worktree", "add", "-q", "-b", "gone", "gone"]);
+    git(&["worktree", "add", "-q", "-b", "kept", "kept"]);
+    fs::remove_dir_all(root.join("gone")).expect("remove");
+
+    RealGit::forget_deleted_worktrees(&root);
+
+    let listed = git(&["worktree", "list"]);
+    assert!(!listed.contains("gone"), "{listed}");
+    assert!(listed.contains("kept"), "{listed}");
+    assert!(root.join("kept/.git").exists());
+    // The branch of the deleted work copy is still in the repository.
+    assert!(git(&["branch", "--list", "gone"]).contains("gone"));
 }

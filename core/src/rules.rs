@@ -110,6 +110,8 @@ pub struct WorktreeFacts {
     pub in_use: bool,
     /// Whether it holds work that was never committed. `None` when git can't say.
     pub uncommitted: Option<bool>,
+    /// Whether it has commits that are on no remote. `None` when git can't say.
+    pub unpushed: Option<bool>,
     /// Its tool removes old work copies itself, but only ones with nothing unsaved.
     pub tool_removes_saved_ones: bool,
 }
@@ -122,17 +124,23 @@ pub fn worktree(facts: WorktreeFacts) -> Judged {
             "An open conversation is using this work copy. Close it, then click Scan Again.",
         );
     }
-    let reason = match facts.uncommitted {
-        Some(false) => {
-            "Everything in it is committed. Files git ignores, such as .env, would go with it."
-        }
-        Some(true) if facts.tool_removes_saved_ones => {
-            "It has changes that were never committed. They would go with it. Claude Code won't remove it by itself for that reason."
-        }
-        Some(true) => "It has changes that were never committed. They would go with it.",
-        None => "Git couldn't check it, so it may hold work that isn't saved anywhere else.",
+    judged(Verdict::Ask, what_git_found(facts))
+}
+
+fn what_git_found(facts: WorktreeFacts) -> &'static str {
+    let Some(uncommitted) = facts.uncommitted else {
+        return "Git couldn't check it, so it may hold work that isn't saved anywhere else.";
     };
-    judged(Verdict::Ask, reason)
+    if uncommitted && facts.tool_removes_saved_ones {
+        return "It has changes that were never committed. They would go with it. Claude Code won't remove it by itself for that reason.";
+    }
+    if uncommitted {
+        return "It has changes that were never committed. They would go with it.";
+    }
+    if facts.unpushed == Some(true) {
+        return "Everything in it is committed, but some commits were never pushed: they stay on its branch, on this Mac only. Files git ignores, such as .env, would go with it.";
+    }
+    "Everything in it is committed. Files git ignores, such as .env, would go with it."
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -231,6 +239,49 @@ pub fn codex_temporary_files(codex_running: bool) -> Judged {
     judged(
         Verdict::Ask,
         "Temporary files Codex left behind. Codex doesn't document whether it reuses them.",
+    )
+}
+
+const OPENCODE_IS_RUNNING: &str = "OpenCode is running. Quit it, then click Scan Again.";
+
+/// OpenCode's logs: it starts them again. Kept while it runs.
+pub fn opencode_logs(opencode_running: bool) -> Judged {
+    if opencode_running {
+        return judged(Verdict::Keep, OPENCODE_IS_RUNNING);
+    }
+    judged(
+        Verdict::Safe,
+        "Logs. They hold no conversations, and OpenCode starts them again.",
+    )
+}
+
+/// The snapshots OpenCode takes so its changes can be undone. Never Safe:
+/// without them, past changes can't be undone from OpenCode.
+pub fn opencode_snapshots(opencode_running: bool) -> Judged {
+    if opencode_running {
+        return judged(Verdict::Keep, OPENCODE_IS_RUNNING);
+    }
+    judged(
+        Verdict::Ask,
+        "Snapshots of your projects that OpenCode keeps so its changes can be undone.",
+    )
+}
+
+/// A model downloaded to run on this Mac. Never Safe: the user chose to
+/// download it, and getting it back means downloading it again.
+pub fn local_model(last_changed: Option<i64>, now: i64) -> Judged {
+    let Some(age) = age(last_changed, now) else {
+        return judged(
+            Verdict::Ask,
+            "You downloaded it. Getting it back means downloading it again.",
+        );
+    };
+    judged(
+        Verdict::Ask,
+        format!(
+            "Downloaded or updated {}. Getting it back means downloading it again.",
+            when(age)
+        ),
     )
 }
 
@@ -468,6 +519,20 @@ mod tests {
         assert_eq!(codex_logs(false).0, Safe);
         assert_eq!(codex_temporary_files(true).0, Keep);
         assert_eq!(codex_temporary_files(false).0, Ask);
+    }
+
+    #[test]
+    fn opencode_logs_and_snapshots_are_kept_while_opencode_runs() {
+        assert_eq!(opencode_logs(true).0, Keep);
+        assert_eq!(opencode_logs(false).0, Safe);
+        assert_eq!(opencode_snapshots(true).0, Keep);
+        assert_eq!(opencode_snapshots(false).0, Ask);
+    }
+
+    #[test]
+    fn a_downloaded_model_is_never_safe() {
+        assert_eq!(local_model(Some(NOW - 400 * DAY), NOW).0, Ask);
+        assert_eq!(local_model(None, NOW).0, Ask);
     }
 
     #[test]
