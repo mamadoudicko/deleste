@@ -1,7 +1,7 @@
 import type { Item, Scan, Tool } from "@/api";
 import { StreamedText } from "@/components/StreamedText";
 import { Card, CardContent } from "@/components/ui/card";
-import { count, size, toolName } from "@/format";
+import { count, size, toolFolders, toolName } from "@/format";
 import { once, sum } from "@/lib/items";
 import { cn } from "@/lib/utils";
 
@@ -24,10 +24,12 @@ function summary(scan: Scan, undecided: Item[]): string {
 /// Two cards: what AI tools take, and what is left on the disk.
 export function Overview({ scan, undecided }: { scan: Scan; undecided: Item[] }) {
   const byTool = tools
-    .map((tool) => ({
-      tool,
-      bytes: scan.footprint.filter((entry) => entry.tool === tool).reduce((total, entry) => total + entry.bytes, 0),
-    }))
+    .map((tool) => {
+      const bytes = scan.footprint.filter((entry) => entry.tool === tool).reduce((total, entry) => total + entry.bytes, 0);
+      const listed = sum(once(scan.items.filter((item) => item.tool === tool)));
+      // What the tool stores that Deleste never lists for removal.
+      return { tool, bytes, kept: Math.max(0, bytes - listed) };
+    })
     // A tool that stores nothing on this Mac isn't shown.
     .filter((share) => share.bytes > 0);
   const usedShare = scan.disk.total > 0 ? Math.min(1, Math.max(0, 1 - scan.disk.available / scan.disk.total)) : 0;
@@ -72,9 +74,21 @@ export function Overview({ scan, undecided }: { scan: Scan; undecided: Item[] })
               </tbody>
             </table>
             <p className="text-muted-foreground">
-              Deleste only removes what is listed below. Everything else is measured, so the total matches what you see
-              in Finder.
+              Deleste only removes what is listed below. The rest is the tools themselves: their programs, settings,
+              plugins and live chat history. Deleste measures it, so the total matches what you see in Finder, and
+              never removes it.
             </p>
+            <ul className="mt-2 space-y-1.5 text-muted-foreground">
+              {byTool.filter((share) => share.kept > 0).map((share) => (
+                <li key={share.tool}>
+                  <strong className="font-semibold text-foreground">
+                    {toolName[share.tool]} keeps {size(share.kept)} of its own.
+                  </strong>{" "}
+                  It only goes if you stop using {toolName[share.tool]}: uninstall it, then delete{" "}
+                  {toolFolders[share.tool]} yourself. That loses its settings, its sign-in and every conversation.
+                </li>
+              ))}
+            </ul>
           </details>
         </CardContent>
       </Card>

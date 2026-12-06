@@ -29,6 +29,13 @@ export const toolName: Record<Tool, string> = {
   cursor: "Cursor",
 };
 
+/// Where each tool keeps everything of its own, for telling the user what Deleste leaves alone.
+export const toolFolders: Record<Tool, string> = {
+  claude_code: "~/.claude and ~/.local/share/claude",
+  codex: "~/.codex",
+  cursor: "~/.cursor and ~/Library/Application Support/Cursor",
+};
+
 /// What the user gives up. Every removal states this.
 /// What is lost when each kind of thing is removed.
 const lost: Record<Kind, string> = {
