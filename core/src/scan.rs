@@ -1,6 +1,6 @@
 //! Looks at what AI tools have stored and gives each removable thing a verdict.
 //! Read-only: it uses the read ports and nothing else.
-//! What each tool stores comes from its adapter in [`crate::agents`].
+//! What each tool stores comes from its module in [`crate::agents`].
 
 use crate::agents::{self, tilde, Live};
 use crate::domain::{is_agent_worktree, Disk, Footprint, Item, Kind, Target, Tool, Verdict};

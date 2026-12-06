@@ -1,4 +1,4 @@
-//! One adapter per AI tool: where it keeps things, what could be removed,
+//! One module per AI tool: where it keeps things, what could be removed,
 //! and what it takes on disk. Read-only, like the scan that calls them.
 //!
 //! To support another tool: add it to [`Tool`], write a file here that

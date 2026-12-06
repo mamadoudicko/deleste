@@ -30,7 +30,8 @@ pub enum Kind {
 pub enum Action {
     /// Moved to the Trash: can be put back until the Trash is emptied.
     Trash,
-    /// Deleted right away: only for things a tool recreates.
+    /// Deleted right away. Without the user's choice to delete permanently,
+    /// only things a tool recreates are deleted.
     Delete,
 }
 
@@ -52,7 +53,7 @@ impl Kind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Verdict {
-    /// Can be recreated or put back. Selected by default.
+    /// Proven to be no longer needed. Selected by default.
     Safe,
     /// The user decides. Listed, not selected.
     Ask,
@@ -300,7 +301,7 @@ mod tests {
     }
 
     #[test]
-    fn deletion_is_only_for_recreatable_kinds() {
+    fn unless_asked_only_recreatable_kinds_are_deleted() {
         assert_eq!(Kind::Conversation.action(), Action::Trash);
         assert_eq!(Kind::CursorBackup.action(), Action::Trash);
         assert_eq!(Kind::DependencyFolder.action(), Action::Delete);
