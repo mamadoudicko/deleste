@@ -7,6 +7,10 @@ pub enum Tool {
     ClaudeCode,
     Codex,
     Cursor,
+    OpenCode,
+    Ollama,
+    LmStudio,
+    HuggingFace,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -23,6 +27,10 @@ pub enum Kind {
     OldExtension,
     /// An older copy of a tool's own program.
     AppVersion,
+    /// A model downloaded to run on this Mac.
+    Model,
+    /// Snapshots a tool keeps so its changes can be undone.
+    UndoHistory,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -45,7 +53,9 @@ impl Kind {
             | Kind::CursorBackup
             | Kind::Worktree
             | Kind::OldExtension
-            | Kind::AppVersion => Action::Trash,
+            | Kind::AppVersion
+            | Kind::Model
+            | Kind::UndoHistory => Action::Trash,
         }
     }
 }
@@ -150,6 +160,10 @@ pub fn is_approved_root(root: &Path, home: &Path) -> bool {
         codex.clone(),
         codex.join("sessions"),
         codex.join("archived_sessions"),
+        opencode_data(home),
+        lm_studio_models(home),
+        home.join(".cache/lm-studio/models"),
+        hugging_face_hub(home),
     ];
     fixed.iter().any(|f| f == root)
         || is_agent_worktree(root, home)
@@ -174,6 +188,29 @@ pub fn cursor_extensions(home: &Path) -> PathBuf {
 /// Where Claude Code keeps each version of its own program.
 pub fn claude_versions(home: &Path) -> PathBuf {
     home.join(".local/share/claude/versions")
+}
+
+/// The repository a folder of work copies belongs to: `<repo>` for
+/// `<repo>/.claude/worktrees`. `None` for any other folder.
+pub fn repository_of(worktrees: &Path) -> Option<&Path> {
+    if !worktrees.ends_with(".claude/worktrees") {
+        return None;
+    }
+    worktrees.parent()?.parent()
+}
+
+/// OpenCode's data folder. Only its logs and undo snapshots are ever listed from here.
+pub fn opencode_data(home: &Path) -> PathBuf {
+    home.join(".local/share/opencode")
+}
+
+pub fn lm_studio_models(home: &Path) -> PathBuf {
+    home.join(".lmstudio/models")
+}
+
+/// Where Hugging Face tools keep each downloaded model and dataset.
+pub fn hugging_face_hub(home: &Path) -> PathBuf {
+    home.join(".cache/huggingface/hub")
 }
 
 pub fn cursor_global_storage(home: &Path) -> PathBuf {
@@ -221,6 +258,15 @@ mod tests {
     }
 
     #[test]
+    fn a_folder_of_work_copies_names_its_repository() {
+        assert_eq!(
+            repository_of(&p("/Users/a/code/app/.claude/worktrees")),
+            Some(p("/Users/a/code/app").as_path())
+        );
+        assert_eq!(repository_of(&p("/Users/a/.cursor/worktrees")), None);
+    }
+
+    #[test]
     fn each_tools_own_removable_folders_are_approved_and_their_parents_are_not() {
         let home = p("/Users/a");
         for ok in [
@@ -230,6 +276,10 @@ mod tests {
             "/Users/a/.codex",
             "/Users/a/.codex/sessions",
             "/Users/a/.codex/archived_sessions",
+            "/Users/a/.local/share/opencode",
+            "/Users/a/.lmstudio/models",
+            "/Users/a/.cache/lm-studio/models",
+            "/Users/a/.cache/huggingface/hub",
         ] {
             assert!(is_approved_root(&p(ok), &home), "{ok}");
         }
@@ -239,6 +289,11 @@ mod tests {
             "/Users/a/.local/share/claude",
             "/Users/a/.local/share",
             "/Users/a/.cursor",
+            "/Users/a/.lmstudio",
+            "/Users/a/.cache",
+            "/Users/a/.cache/huggingface",
+            "/Users/a/.ollama/models",
+            "/Users/a/.config/opencode",
             "/Users/b/.cursor/extensions",
         ] {
             assert!(!is_approved_root(&p(no), &home), "{no}");
