@@ -1,7 +1,7 @@
 import type { Item, Scan, Tool } from "@/api";
 import { StreamedText } from "@/components/StreamedText";
 import { Card, CardContent } from "@/components/ui/card";
-import { count, size, toolFolders, toolName } from "@/format";
+import { count, size, toolFolders, toolName, toolOwnWay } from "@/format";
 import { once, sum } from "@/lib/items";
 import { cn } from "@/lib/utils";
 
@@ -85,7 +85,8 @@ export function Overview({ scan, undecided }: { scan: Scan; undecided: Item[] })
                     {toolName[share.tool]} keeps {size(share.kept)} of its own.
                   </strong>{" "}
                   It only goes if you stop using {toolName[share.tool]}: uninstall it, then delete{" "}
-                  {toolFolders[share.tool]} yourself. That loses its settings, its sign-in and every conversation.
+                  {toolFolders[share.tool]} yourself. That loses its settings, its sign-in and everything it stored.{" "}
+                  {toolOwnWay[share.tool]}
                 </li>
               ))}
             </ul>

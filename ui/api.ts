@@ -3,7 +3,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 
-export type Tool = "claude_code" | "codex" | "cursor";
+export type Tool = "claude_code" | "codex" | "cursor" | "open_code" | "ollama" | "lm_studio" | "hugging_face";
 export type Verdict = "safe" | "ask" | "keep";
 export type Kind =
   | "conversation"
@@ -12,7 +12,9 @@ export type Kind =
   | "worktree"
   | "cache"
   | "old_extension"
-  | "app_version";
+  | "app_version"
+  | "model"
+  | "undo_history";
 export type Action = "trash" | "delete";
 
 export interface Item {

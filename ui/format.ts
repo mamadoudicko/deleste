@@ -27,6 +27,10 @@ export const toolName: Record<Tool, string> = {
   claude_code: "Claude Code",
   codex: "Codex",
   cursor: "Cursor",
+  open_code: "OpenCode",
+  ollama: "Ollama",
+  lm_studio: "LM Studio",
+  hugging_face: "Hugging Face",
 };
 
 /// Where each tool keeps everything of its own, for telling the user what Deleste leaves alone.
@@ -34,6 +38,17 @@ export const toolFolders: Record<Tool, string> = {
   claude_code: "~/.claude and ~/.local/share/claude",
   codex: "~/.codex",
   cursor: "~/.cursor and ~/Library/Application Support/Cursor",
+  open_code: "~/.opencode, ~/.config/opencode and ~/.local/share/opencode",
+  ollama: "~/.ollama",
+  lm_studio: "~/.lmstudio",
+  hugging_face: "~/.cache/huggingface",
+};
+
+/// For a tool that can shrink what it keeps by itself: how, in its own words.
+export const toolOwnWay: Partial<Record<Tool, string>> = {
+  cursor: "To shrink its chat database, run “Developer: Delete Old Chats” from Cursor's command palette.",
+  open_code: "To remove one conversation, run “opencode session delete” in the Terminal.",
+  ollama: "To remove one model, run “ollama rm” followed by its name in the Terminal.",
 };
 
 /// What the user gives up. Every removal states this.
@@ -46,6 +61,8 @@ const lost: Record<Kind, string> = {
     "Everything in it goes, including changes that were never committed and files git ignores. Its commits and branch stay in the repository.",
   cache:
     "The tool rebuilds its caches the next time it opens, which makes that first start slower. Its logs are gone.",
+  model: "You would have to download this model again to use it.",
+  undo_history: "Changes OpenCode made in past conversations can no longer be undone from OpenCode.",
   old_extension:
     "The newer version of this extension stays installed. This older copy can only come back by reinstalling it.",
   app_version: "The version you use stays. This older copy is no longer there to fall back on.",
