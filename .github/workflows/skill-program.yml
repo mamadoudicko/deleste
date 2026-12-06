@@ -2,9 +2,8 @@ name: Skill program
 
 # Builds the command-line program the skill runs, for both kinds of Mac, and
 # commits it into the skill folder. A person never builds the published copy.
+# Run it by hand before a release, so the release ships the program it built.
 on:
-  push:
-    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
