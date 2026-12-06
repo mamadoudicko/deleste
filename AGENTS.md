@@ -11,7 +11,9 @@ A small macOS app that shows what AI tools store on disk and removes some of it 
 ## Layout and the one dependency rule
 
 - `core` holds every rule and does no I/O. It may depend only on `serde` and `serde_json`. It reaches the machine through the traits in `ports.rs`.
-- `desktop` holds the real adapters and the Tauri shell. No rules there. `adapters/` has one file per port, `commands/` one file per group of calls from the window, `tests/` the shell's tests (kept apart from the code), and each other concern its own small file (`scanning`, `menu_bar`, `watch`, `settings`, `state`).
+- `adapters` holds the real adapters, one file per port, with their tests in `tests/`. It is shared by the two shells, so the app and the command line remove things the same way.
+- `desktop` is the Tauri shell. No rules there. `commands/` has one file per group of calls from the window, `tests/` the shell's tests (kept apart from the code), and each other concern its own small file (`scanning`, `menu_bar`, `watch`, `settings`, `state`).
+- `cli` is the shell without a window: a numbered list and removal by number. `skills/deleste` tells a coding agent how to run it; it must never describe a way to remove files other than `deleste-cli`.
 - `ui` is the window, in React with shadcn/ui. It renders what Rust returns. `api.ts` is the only file that imports `@tauri-apps/api`. State lives in `ui/hooks`, one hook per file; `ui/components/ui` is shadcn's generated code (add more with `npx shadcn add`); colours are set in `ui/index.css`.
 
 ## Safety rules that must hold
@@ -32,7 +34,7 @@ Say "conversations" and "work copies created by agents". Use: footprint, recover
 
 ## Simplicity
 
-No new dependency, port, setting or screen without asking. Each AI tool is one module in `core/src/agents/` implementing `Agent`: what that tool stores and where. To support a tool: add it to `Tool`, write its module, list it in `agents::all()`, and name it in `ui/format.ts`. These are not adapters: they do no I/O and reach the disk only through the ports. "Adapter" here means only `desktop/src/adapters`, the code that touches the real machine. Checking and listing work copies stays in `scan.rs`, shared by every tool.
+No new dependency, port, setting or screen without asking. Each AI tool is one module in `core/src/agents/` implementing `Agent`: what that tool stores and where. To support a tool: add it to `Tool`, write its module, list it in `agents::all()`, and name it in `ui/format.ts`. These are not adapters: they do no I/O and reach the disk only through the ports. "Adapter" here means only the `adapters` crate, the code that touches the real machine. Checking and listing work copies stays in `scan.rs`, shared by every tool.
 
 ## Code style
 
@@ -42,4 +44,4 @@ No new dependency, port, setting or screen without asking. Each AI tool is one m
 - Functions are named for what they do or return (`summary`, `confirm_label`, `worktrees_under`), booleans read as a statement (`in_use`, `is_open`, `permanent`).
 - One concern per file. If a file needs a comment to separate its parts, split it.
 - Comments say why, or what would go wrong, never what the next line does.
-- Tests sit apart from the code in `desktop/src/tests` and are named as a sentence about behaviour (`a_keep_item_is_never_removed`).
+- Tests sit apart from the code in each crate's `src/tests` and are named as a sentence about behaviour (`a_keep_item_is_never_removed`).

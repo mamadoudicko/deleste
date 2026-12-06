@@ -89,6 +89,22 @@ It only removes the mark macOS puts on downloaded files. You can check the downl
 
 On a Mac with an Intel processor, or to avoid the warning altogether, build Deleste from the source as described below.
 
+## Without the app: command line and agent skill
+
+`deleste-cli` does the same job from a terminal, with the same rules and the same removal code as the app.
+
+```sh
+cargo install --git https://github.com/mamadoudicko/deleste deleste-cli
+
+deleste-cli scan            # a numbered list; changes nothing
+deleste-cli remove 1 2 5-8  # move those numbers to the Trash
+deleste-cli remove 3 --permanent   # delete for good instead
+```
+
+Keep items get no number, so they can't be chosen. `remove` only accepts numbers from the last list, refuses a list older than 30 minutes, and leaves alone anything that changed since it was shown. From the command line the default is the Trash.
+
+To let a coding agent do this for you, copy `skills/deleste` into your agent's skills folder (for Claude Code: `~/.claude/skills/`). The skill shows you the list, asks which numbers you want, and never chooses for you.
+
 ## Build and run
 
 Requires macOS, Rust and Node.js.
@@ -107,10 +123,14 @@ npm run check         # type-check, format check, lints, all tests
 ```
 ui/        The window (React, shadcn/ui, Tailwind). It shows what the core
            decided and holds no rules.
-desktop/   The app shell (Tauri, Rust): real adapters (disk, git, running apps,
-           Trash), the commands the window calls, the menu bar, the background watch.
+desktop/   The app (Tauri, Rust): the commands the window calls, the menu bar,
+           the background watch.
+cli/       The same thing without a window: a numbered list and removal by number.
+adapters/  The real machine behind the core's ports: disk, git, running apps,
+           Trash. Shared by the app and the command-line tool.
 core/      The rules (Rust). No file, network or process access: it sees the
            machine only through the traits in ports.rs.
+skills/    A skill that lets a coding agent run the command-line tool for you.
 ```
 
 Removal goes through one type, `AllowedPath`, which can only be built for a path strictly inside an approved folder. Links are never followed.
