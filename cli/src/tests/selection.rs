@@ -22,6 +22,11 @@ fn anything_outside_the_list_removes_nothing() {
         &["two"],
         &["1", "all"],
         &["-1"],
+        // A mistyped or unknown option must never be read as "go ahead".
+        &["3", "--dry-run"],
+        &["3", "--help"],
+        &["3", "--permanent=false"],
+        &["3", "-n"],
         &[],
     ] {
         assert!(numbers(&typed(wrong), 9).is_err(), "{wrong:?}");

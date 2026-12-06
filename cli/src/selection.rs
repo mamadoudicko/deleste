@@ -1,13 +1,19 @@
 //! The numbers the user chose, as typed: `1 2 5-8`.
 
-/// Numbers from `arguments`, in order and without repeats. Flags are skipped.
-/// Anything that isn't a number from 1 to `last` is refused, and so is choosing nothing.
+/// The one flag `remove` understands.
+pub const PERMANENT: &str = "--permanent";
+
+/// Numbers from `arguments`, in order and without repeats. Anything that isn't
+/// a number from 1 to `last` is refused, and so are an unknown flag and
+/// choosing nothing: a mistyped command must never remove something.
 pub fn numbers(arguments: &[String], last: usize) -> Result<Vec<usize>, String> {
     let mut chosen = Vec::new();
-    for argument in arguments
-        .iter()
-        .filter(|argument| !argument.starts_with("--"))
-    {
+    for argument in arguments.iter().filter(|argument| *argument != PERMANENT) {
+        if argument.starts_with('-') && argument.parse::<i64>().is_err() {
+            return Err(format!(
+                "“{argument}” is not an option. Nothing was removed."
+            ));
+        }
         for part in argument.split(',').filter(|part| !part.is_empty()) {
             let (from, to) =
                 range(part).ok_or_else(|| format!("“{part}” is not a number from the list."))?;

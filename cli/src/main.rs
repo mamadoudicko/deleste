@@ -15,9 +15,10 @@ use std::process::ExitCode;
 const USAGE: &str = "\
 deleste-cli scan              List what AI tools store, with a number for each removable item.
 deleste-cli scan --json       The same scan as JSON. Changes nothing.
-deleste-cli remove 1 2 5-8    Move the numbered items to the Trash.
+deleste-cli remove 1 2 5-8    Remove the numbered items as the list says for each:
+                              most go to the Trash, what a tool recreates is deleted.
 deleste-cli remove 3 --permanent
-                              Delete them for good instead. This can't be undone.
+                              Delete all of them for good. This can't be undone.
 
 Nothing is removed by scan. remove only accepts numbers from the last scan,
 and checks each item again before touching it.";
@@ -49,7 +50,7 @@ fn run(arguments: &[String]) -> Result<String, String> {
     match arguments.first().map(String::as_str) {
         Some("scan") if has("--json") => as_json(&home),
         Some("scan") => scan(&home, &data_dir),
-        Some("remove") => remove(&home, &data_dir, &arguments[1..], has("--permanent")),
+        Some("remove") => remove(&home, &data_dir, &arguments[1..], has(selection::PERMANENT)),
         _ => Ok(USAGE.to_string()),
     }
 }

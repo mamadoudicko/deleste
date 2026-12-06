@@ -15,11 +15,11 @@ fn removable_items_are_numbered_and_keep_items_are_not() {
         "{text}"
     );
     assert!(
-        text.contains("| 1 | Safe | 3 MB | Codex | logs | Reason for logs. |"),
+        text.contains("| 1 | Safe | 3 MB | Codex | logs | Reason for logs. | Deleted for good |"),
         "{text}"
     );
     assert!(
-        text.contains("| 2 | Ask | 2 MB | Codex | old | Reason for old. |"),
+        text.contains("| 2 | Ask | 2 MB | Codex | old | Reason for old. | Deleted for good |"),
         "{text}"
     );
     // No number, and a title can't break the table.

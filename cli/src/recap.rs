@@ -23,8 +23,8 @@ pub fn list(scan: &Scan) -> String {
         lines.push("Nothing can be removed right now.".to_string());
         return lines.join("\n");
     }
-    lines.push("| # | Verdict | Size | Tool | What | Why |".to_string());
-    lines.push("|---|---|---|---|---|---|".to_string());
+    lines.push("| # | Verdict | Size | Tool | What | Why | On removal |".to_string());
+    lines.push("|---|---|---|---|---|---|---|".to_string());
     let removable = numbered(scan);
     for (index, item) in removable.iter().enumerate() {
         lines.push(table_row(&(index + 1).to_string(), item));
@@ -37,15 +37,9 @@ pub fn list(scan: &Scan) -> String {
         lines.push(table_row("-", item));
     }
     lines.push(String::new());
-    lines.push(
-        "Safe: no longer needed. Ask: yours to decide. Keep: in use, so it has no number."
-            .to_string(),
-    );
-    lines.push(
-        "To remove, give the numbers: `deleste-cli remove 1 2 5-8` moves them to the Trash."
-            .to_string(),
-    );
-    lines.push("Add `--permanent` to delete them for good instead.".to_string());
+    lines.push("Safe: no longer needed. Ask: yours to decide. Keep: in use or unverified, so it has no number.".to_string());
+    lines.push("To remove, give the numbers: `deleste-cli remove 1 2 5-8`. The last column says what happens to each.".to_string());
+    lines.push("Add `--permanent` to delete everything you chose for good.".to_string());
     lines.join("\n")
 }
 
@@ -66,13 +60,25 @@ fn by_tool(scan: &Scan) -> String {
 
 fn table_row(number: &str, item: &Item) -> String {
     format!(
-        "| {number} | {:?} | {} | {} | {} | {} |",
+        "| {number} | {:?} | {} | {} | {} | {} | {} |",
         item.verdict,
         format_bytes(item.bytes),
         item.tool.name(),
         cell(&item.title),
-        cell(&item.reason)
+        cell(&item.reason),
+        on_removal(item)
     )
+}
+
+/// What `remove` does to an item unless the user asks for permanent deletion.
+fn on_removal(item: &Item) -> &'static str {
+    if item.verdict == Verdict::Keep {
+        return "Can't be removed now";
+    }
+    match item.action {
+        Action::Trash => "Trash",
+        Action::Delete => "Deleted for good",
+    }
 }
 
 /// Text that stays inside one table cell.
@@ -107,7 +113,7 @@ pub fn receipt(receipt: &Receipt, changed: &[String]) -> String {
         return lines.join("\n");
     }
     lines.push(String::new());
-    lines.push(format!("Free now: {}.", format_bytes(receipt.freed_now)));
+    lines.push(format!("Freed now: {}.", format_bytes(receipt.freed_now)));
     if receipt.in_trash > 0 {
         lines.push(format!(
             "In the Trash: {}. That space is free once you empty the Trash.",
