@@ -31,9 +31,13 @@ Deleste lists these for removal:
 | Older versions of Cursor extensions | Deleted, or moved to the Trash if you prefer | Cursor is quit, runs another version, and has marked this one as unused |
 | Older versions of Claude Code's own program | Deleted, or moved to the Trash if you prefer | Never: always Ask |
 | Codex conversations | Deleted, or moved to the Trash if you prefer | Never: always Ask |
+| Codex's logs (`logs_*.sqlite` with their side files) | Deleted | Codex is not running |
+| Codex's temporary files (`~/.codex/.tmp`) | Deleted | Never: always Ask, and Keep while Codex runs |
 | Whole work copies created by agents | Deleted, or moved to the Trash if you prefer | Never: always Ask. The row says whether git found changes that were never committed. Its commits and branch stay in the repository; run `git worktree prune` there afterwards to clear git's record of the folder |
 
 Everything else is measured only, such as Cursor's chat database, the extensions Cursor runs and each tool's settings. That is why the rows add up to less than the footprint.
+
+What is left after that is each tool itself. Under "What makes this up", Deleste says how much each tool keeps of its own and that it only goes if you uninstall the tool and delete its folder yourself, which loses its settings, sign-in and conversations. Deleste never does that for you.
 
 Cursor being open doesn't block removal by itself. The old backup and older extension versions stay listed as Ask while Cursor runs, never selected for you. Only its caches and logs are Keep then, because Cursor is reading and writing them.
 
@@ -49,9 +53,10 @@ The menu bar icon fills in when free space is low. If you turn the watch on, Del
 
 ## What it never touches
 
-- Anything outside these folders: `~/.claude/projects`, `~/.claude/file-history`, `~/.claude/session-env`, `~/.local/share/claude/versions`, `~/.codex/sessions`, `~/.codex/archived_sessions`, `~/.cursor/extensions`, `~/Library/Application Support/Cursor`, and work copies created by agents (`.claude/worktrees` inside a project, `~/.cursor/worktrees`, `~/.codex/worktrees`).
+- Anything outside these folders: `~/.claude/projects`, `~/.claude/file-history`, `~/.claude/session-env`, `~/.local/share/claude/versions`, `~/.codex` (only its logs, temporary files and conversations), `~/.cursor/extensions`, `~/Library/Application Support/Cursor`, and work copies created by agents (`.claude/worktrees` inside a project, `~/.cursor/worktrees`, `~/.codex/worktrees`).
 - Cursor's chat database (`state.vscdb`), its settings and the extensions it runs.
 - The version of Claude Code you use, and any tool's settings, memory or plugins.
+- Codex's state, sign-in, plugins and program parts.
 - Your projects themselves: in a work copy, only the folders named above, or the whole work copy if you choose it.
 - Anything reached through a link.
 
