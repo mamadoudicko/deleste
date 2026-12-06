@@ -13,6 +13,21 @@ pub enum Tool {
     HuggingFace,
 }
 
+impl Tool {
+    /// The tool's name as people write it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Tool::ClaudeCode => "Claude Code",
+            Tool::Codex => "Codex",
+            Tool::Cursor => "Cursor",
+            Tool::OpenCode => "OpenCode",
+            Tool::Ollama => "Ollama",
+            Tool::LmStudio => "LM Studio",
+            Tool::HuggingFace => "Hugging Face",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Kind {
