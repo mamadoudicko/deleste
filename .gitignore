@@ -4,3 +4,7 @@
 /desktop/gen
 .DS_Store
 .playwright-mcp
+.claude
+.env
+*.dmg
+/launch
