@@ -1,0 +1,40 @@
+name: Build
+
+# Builds the app and the skill from a pull request, so a change can be tried
+# before it is merged. The files are attached to the run; nothing is published.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: Swatinem/rust-cache@v2
+      - run: npm ci
+      - run: npm run tauri build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Deleste-app
+          path: target/release/bundle/dmg/*.dmg
+
+  skill:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      - run: ./.github/build-skill-program.sh
+      # Packed first, so the program stays runnable once downloaded.
+      - run: tar -czf deleste-skill.tar.gz -C skills deleste
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Deleste-skill
+          path: deleste-skill.tar.gz
