@@ -1,6 +1,6 @@
 [package]
 name = "deleste-cli"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 license = "MIT"
 description = "Deleste without the window: a numbered list of what AI tools store, and removal of the numbers you choose."
