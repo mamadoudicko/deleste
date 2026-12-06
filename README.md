@@ -113,6 +113,10 @@ npx skills add mamadoudicko/deleste --skill deleste -g -a claude-code
 
 Or copy the `skills/deleste` folder into your agent's skills folder yourself (for Claude Code: `~/.claude/skills/`). Then ask your agent what AI tools are taking on your disk. It shows you the numbered list, asks which numbers you want, and never chooses for you.
 
+[![skills.sh](https://skills.sh/b/mamadoudicko/deleste)](https://skills.sh/mamadoudicko/deleste)
+
+The skill's page in the skills directory: <https://skills.sh/mamadoudicko/deleste>.
+
 `skills/deleste/README.md` says how the bundled program was built and how to check it.
 
 ## Build and run
