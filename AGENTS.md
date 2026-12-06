@@ -8,6 +8,8 @@ A small macOS app that shows what AI tools store on disk and removes some of it 
 
 `npm run check` runs the type-check, format check, clippy and every test. Run it before saying a change is done. One Rust test: `cargo test -p deleste-core <name>`.
 
+`main` is protected: every change goes through a pull request, and it can only be merged, by rebase, once the `check` job passes there. Each pull request also builds the app and the skill, attached to its run so the change can be tried. The program in `skills/deleste/bin` is never built by hand: after a merge that changes it, a workflow opens a pull request with the new one. Pushing a tag such as `v0.2.0` publishes a release.
+
 ## Layout and the one dependency rule
 
 - `core` holds every rule and does no I/O. It may depend only on `serde` and `serde_json`. It reaches the machine through the traits in `ports.rs`.
