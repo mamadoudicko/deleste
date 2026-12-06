@@ -1,6 +1,12 @@
 # The Deleste skill
 
-Copy this folder into your agent's skills folder (for Claude Code: `~/.claude/skills/`). Copy it with `git clone` or `cp`, not as a zip downloaded in a browser: macOS blocks an unsigned program that arrived that way.
+Install it with the skills installer:
+
+```sh
+npx skills add mamadoudicko/deleste --skill deleste -g -a claude-code
+```
+
+Or copy this folder into your agent's skills folder yourself (for Claude Code: `~/.claude/skills/`). Copy it with `git clone` or `cp`, or unpack the release's `.tar.gz` in the Terminal. A zip downloaded and opened in a browser doesn't work: macOS blocks an unsigned program that arrived that way.
 
 Then ask your agent what AI tools are taking on your disk.
 

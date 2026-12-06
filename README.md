@@ -103,7 +103,17 @@ deleste-cli remove 3 --permanent   # delete for good, whatever the list says
 
 Keep items get no number, so they can't be chosen. The last column of the list says what removal does to each item: most go to the Trash, and what a tool recreates (caches, logs, dependency folders) is deleted. `remove` only accepts numbers from the last list, refuses a list older than 30 minutes, refuses any option it doesn't know, and leaves alone anything that changed since it was shown. The list is kept in `cli-scan.json` next to `removed.log`, with the titles and paths it showed.
 
-To let a coding agent do this for you, copy `skills/deleste` into your agent's skills folder (for Claude Code: `~/.claude/skills/`). The skill shows you the list, asks which numbers you want, and never chooses for you.
+### The skill
+
+The skill lets a coding agent do this for you. It carries its own copy of `deleste-cli`, so there is nothing else to install: no Rust, no Node, no settings.
+
+```sh
+npx skills add mamadoudicko/deleste --skill deleste -g -a claude-code
+```
+
+Or copy the `skills/deleste` folder into your agent's skills folder yourself (for Claude Code: `~/.claude/skills/`). Then ask your agent what AI tools are taking on your disk. It shows you the numbered list, asks which numbers you want, and never chooses for you.
+
+`skills/deleste/README.md` says how the bundled program was built and how to check it.
 
 ## Build and run
 
