@@ -59,7 +59,7 @@ fn git_confirms_only_ignored_folders_with_nothing_tracked() {
 }
 
 #[test]
-fn git_forgets_a_deleted_work_copy_and_keeps_the_ones_still_there() {
+fn git_tells_a_branch_from_a_detached_work_copy() {
     let (_keep, root) = sandbox();
     let git = |args: &[&str]| {
         let done = Command::new("/usr/bin/git")
@@ -70,20 +70,15 @@ fn git_forgets_a_deleted_work_copy_and_keeps_the_ones_still_there() {
             .output()
             .expect("git");
         assert!(done.status.success(), "git {args:?}");
-        String::from_utf8_lossy(&done.stdout).into_owned()
     };
     git(&["init", "-q"]);
+    // An empty commit still counts as one that was never pushed.
     git(&["commit", "-q", "--allow-empty", "-m", "x"]);
-    git(&["worktree", "add", "-q", "-b", "gone", "gone"]);
-    git(&["worktree", "add", "-q", "-b", "kept", "kept"]);
-    fs::remove_dir_all(root.join("gone")).expect("remove");
+    assert_eq!(RealGit.on_branch(&root), Some(true));
+    assert_eq!(RealGit.unpushed(&root), Some(true));
+    git(&["checkout", "-q", "--detach"]);
+    assert_eq!(RealGit.on_branch(&root), Some(false));
 
-    RealGit::forget_deleted_worktrees(&root);
-
-    let listed = git(&["worktree", "list"]);
-    assert!(!listed.contains("gone"), "{listed}");
-    assert!(listed.contains("kept"), "{listed}");
-    assert!(root.join("kept/.git").exists());
-    // The branch of the deleted work copy is still in the repository.
-    assert!(git(&["branch", "--list", "gone"]).contains("gone"));
+    let (_keep2, plain) = sandbox();
+    assert_eq!(RealGit.on_branch(&plain), None);
 }

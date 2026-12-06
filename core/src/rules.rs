@@ -112,6 +112,8 @@ pub struct WorktreeFacts {
     pub uncommitted: Option<bool>,
     /// Whether it has commits that are on no remote. `None` when git can't say.
     pub unpushed: Option<bool>,
+    /// Whether a branch is checked out in it. `None` when git can't say.
+    pub on_branch: Option<bool>,
     /// Its tool removes old work copies itself, but only ones with nothing unsaved.
     pub tool_removes_saved_ones: bool,
 }
@@ -137,8 +139,11 @@ fn what_git_found(facts: WorktreeFacts) -> &'static str {
     if uncommitted {
         return "It has changes that were never committed. They would go with it.";
     }
-    if facts.unpushed == Some(true) {
+    if facts.unpushed == Some(true) && facts.on_branch == Some(true) {
         return "Everything in it is committed, but some commits were never pushed: they stay on its branch, on this Mac only. Files git ignores, such as .env, would go with it.";
+    }
+    if facts.unpushed == Some(true) {
+        return "It has commits that are on no branch and were never pushed. They would be lost with it.";
     }
     "Everything in it is committed. Files git ignores, such as .env, would go with it."
 }
@@ -203,7 +208,7 @@ pub fn old_extension(cursor_running: bool, marked_by_cursor: bool) -> Judged {
     }
     judged(
         Verdict::Safe,
-        "Cursor runs a newer version and has marked this one as unused.",
+        "Cursor runs another version and has marked this one as unused.",
     )
 }
 
@@ -288,11 +293,18 @@ pub fn local_model(last_changed: Option<i64>, now: i64) -> Judged {
 pub const HOUR: i64 = 3_600;
 
 /// A Codex conversation. Codex doesn't say which one is open, so one that
-/// changed in the last hour is treated as open.
-pub fn codex_conversation(last_used: Option<i64>, now: i64) -> Judged {
+/// changed in the last hour is treated as open, and so is one that changed
+/// in the last day while Codex runs.
+pub fn codex_conversation(last_used: Option<i64>, now: i64, codex_running: bool) -> Judged {
     let Some(age) = age(last_used, now) else {
         return judged(Verdict::Ask, "Couldn't tell when it was last used.");
     };
+    if codex_running && age < DAY {
+        return judged(
+            Verdict::Keep,
+            "Codex is running and this changed in the last day, so it may be open. Quit Codex, then click Scan Again.",
+        );
+    }
     if age < HOUR {
         return judged(
             Verdict::Keep,
@@ -538,8 +550,11 @@ mod tests {
     #[test]
     fn old_program_versions_and_codex_conversations_are_never_safe() {
         assert_eq!(old_app_version().0, Ask);
-        assert_eq!(codex_conversation(Some(NOW - 90 * DAY), NOW).0, Ask);
-        assert_eq!(codex_conversation(None, NOW).0, Ask);
-        assert_eq!(codex_conversation(Some(NOW - 60), NOW).0, Keep);
+        assert_eq!(codex_conversation(Some(NOW - 90 * DAY), NOW, true).0, Ask);
+        // Open but quiet for a few hours: still kept while Codex runs.
+        assert_eq!(codex_conversation(Some(NOW - 5 * HOUR), NOW, true).0, Keep);
+        assert_eq!(codex_conversation(Some(NOW - 5 * HOUR), NOW, false).0, Ask);
+        assert_eq!(codex_conversation(None, NOW, false).0, Ask);
+        assert_eq!(codex_conversation(Some(NOW - 60), NOW, false).0, Keep);
     }
 }

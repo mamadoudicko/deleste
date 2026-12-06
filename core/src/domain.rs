@@ -205,15 +205,6 @@ pub fn claude_versions(home: &Path) -> PathBuf {
     home.join(".local/share/claude/versions")
 }
 
-/// The repository a folder of work copies belongs to: `<repo>` for
-/// `<repo>/.claude/worktrees`. `None` for any other folder.
-pub fn repository_of(worktrees: &Path) -> Option<&Path> {
-    if !worktrees.ends_with(".claude/worktrees") {
-        return None;
-    }
-    worktrees.parent()?.parent()
-}
-
 /// OpenCode's data folder. Only its logs and undo snapshots are ever listed from here.
 pub fn opencode_data(home: &Path) -> PathBuf {
     home.join(".local/share/opencode")
@@ -270,15 +261,6 @@ mod tests {
             AllowedPath::new(&p("/Users/a/.claude/projects/../settings.json"), &root).is_none()
         );
         assert!(AllowedPath::new(&p("relative/x"), &root).is_none());
-    }
-
-    #[test]
-    fn a_folder_of_work_copies_names_its_repository() {
-        assert_eq!(
-            repository_of(&p("/Users/a/code/app/.claude/worktrees")),
-            Some(p("/Users/a/code/app").as_path())
-        );
-        assert_eq!(repository_of(&p("/Users/a/.cursor/worktrees")), None);
     }
 
     #[test]

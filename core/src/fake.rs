@@ -30,6 +30,7 @@ pub struct World {
     ignored: BTreeSet<PathBuf>,
     uncommitted: BTreeSet<PathBuf>,
     unpushed: BTreeSet<PathBuf>,
+    detached: BTreeSet<PathBuf>,
     git_blind: BTreeSet<PathBuf>,
     resolved: BTreeMap<PathBuf, PathBuf>,
     alive: BTreeSet<u32>,
@@ -237,6 +238,12 @@ impl World {
         self
     }
 
+    pub fn detached(mut self, app: &str, name: &str) -> Self {
+        let path = self.abs(&format!("code/{app}/.claude/worktrees/{name}"));
+        self.detached.insert(path);
+        self
+    }
+
     /// Git can't say anything about this work copy.
     pub fn git_blind(mut self, rel: &str) -> Self {
         let path = self.abs(rel);
@@ -399,6 +406,9 @@ impl Git for World {
     }
     fn unpushed(&self, worktree: &Path) -> Option<bool> {
         (!self.git_blind.contains(worktree)).then(|| self.unpushed.contains(worktree))
+    }
+    fn on_branch(&self, worktree: &Path) -> Option<bool> {
+        (!self.git_blind.contains(worktree)).then(|| !self.detached.contains(worktree))
     }
 }
 

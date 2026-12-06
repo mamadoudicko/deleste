@@ -59,6 +59,9 @@ pub trait Git {
     fn uncommitted(&self, worktree: &Path) -> Option<bool>;
     /// Whether a work copy has commits that are on no remote. `None` when git can't say.
     fn unpushed(&self, worktree: &Path) -> Option<bool>;
+    /// Whether a work copy has a branch checked out. `Some(false)` when it sits
+    /// on a commit with no branch; `None` when git can't say.
+    fn on_branch(&self, worktree: &Path) -> Option<bool>;
 }
 
 pub trait Procs {

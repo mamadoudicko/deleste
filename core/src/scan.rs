@@ -53,12 +53,8 @@ impl Scan {
                         .all(|t| t.path.starts_with(&o.targets[0].path))
             })
         };
-        let bytes = ask
-            .iter()
-            .filter(|i| !inside_another(i))
-            .map(|i| i.bytes)
-            .sum();
-        (ask.len(), bytes)
+        let counted: Vec<&&Item> = ask.iter().filter(|i| !inside_another(i)).collect();
+        (counted.len(), counted.iter().map(|i| i.bytes).sum())
     }
 }
 
@@ -154,6 +150,7 @@ fn whole_worktree(
         in_use: live.cwds.iter().any(|cwd| cwd.starts_with(worktree)),
         uncommitted: ports.git.uncommitted(worktree),
         unpushed: ports.git.unpushed(worktree),
+        on_branch: ports.git.on_branch(worktree),
         tool_removes_saved_ones: tool == Tool::ClaudeCode,
     };
     let (verdict, reason) = rules::worktree(facts);
@@ -591,6 +588,10 @@ mod tests {
                 "Everything in it is committed, but some commits were never pushed",
             ),
             (
+                base().unpushed("app", "fix").detached("app", "fix"),
+                "It has commits that are on no branch and were never pushed. They would be lost with it.",
+            ),
+            (
                 base().git_blind("code/app/.claude/worktrees/fix"),
                 "Git couldn't check it",
             ),
@@ -781,7 +782,7 @@ mod tests {
             )
             .sized(&format!("{EXTENSIONS}/other.thing-1.0.0/main.js"), 20);
         let scan = scan_again(&w);
-        let old = titled(&scan, "Older version of the extension");
+        let old = titled(&scan, "Unused version of the extension");
         assert_eq!(old.len(), 2);
         // Marked as unused by Cursor itself: Safe. Only missing from its list: Ask.
         assert_eq!(item(&scan, "ms.python-1.0.0").verdict, Verdict::Safe);
@@ -789,7 +790,7 @@ mod tests {
         assert!(old.iter().all(|i| i.action == Action::Trash));
 
         let scan = scan_again(&w.cursor_running());
-        assert!(titled(&scan, "Older version of the extension")
+        assert!(titled(&scan, "Unused version of the extension")
             .iter()
             .all(|i| i.verdict == Verdict::Ask));
     }
@@ -800,13 +801,13 @@ mod tests {
             .file(&format!("{EXTENSIONS}/extensions.json"), b"[{", 3)
             .sized(&format!("{EXTENSIONS}/ms.python-2.0.0/main.js"), 50)
             .sized(&format!("{EXTENSIONS}/ms.python-1.0.0/main.js"), 40);
-        assert!(titled(&scan_again(&unreadable), "Older version").is_empty());
+        assert!(titled(&scan_again(&unreadable), "Unused version").is_empty());
 
         // The version Cursor says it runs isn't on disk: the old one stays.
         let missing = World::new()
             .file(&format!("{EXTENSIONS}/extensions.json"), INSTALLED, 3)
             .sized(&format!("{EXTENSIONS}/ms.python-1.0.0/main.js"), 40);
-        assert!(titled(&scan_again(&missing), "Older version").is_empty());
+        assert!(titled(&scan_again(&missing), "Unused version").is_empty());
     }
 
     #[test]
@@ -823,7 +824,7 @@ mod tests {
         let scan = scan_again(&w);
         let old = titled(&scan, "Claude Code ");
         assert_eq!(old.len(), 1);
-        assert_eq!(old[0].title, "Claude Code 1.9.0, an older version");
+        assert_eq!(old[0].title, "Claude Code 1.9.0, a version not in use");
         assert_eq!((old[0].verdict, old[0].bytes), (Verdict::Ask, 300));
 
         // Without knowing which one is in use, none is listed.
@@ -938,11 +939,15 @@ mod tests {
             .sized(".ollama/models/blobs/sha256-a", 9_000)
             .sized(".ollama/id_ed25519", 1);
         let scan = scan_again(&w);
-        let models = titled(&scan, "Model ");
-        assert_eq!(models.len(), 3);
-        assert!(models
+        let models: Vec<_> = scan
+            .items
             .iter()
-            .all(|i| i.verdict == Verdict::Ask && i.kind == Kind::Model));
+            .filter(|i| i.kind == Kind::Model)
+            .collect();
+        assert_eq!(models.len(), 3);
+        assert!(models.iter().all(|i| i.verdict == Verdict::Ask));
+        // A dataset is not called a model.
+        assert_eq!(item(&scan, "datasets--org--set").title, "Dataset org/set");
         assert_eq!(item(&scan, "big-model").title, "Model pub/big-model");
         assert_eq!(item(&scan, "big-model").bytes, 4_000);
         assert_eq!(item(&scan, "models--org--tiny").title, "Model org/tiny");
