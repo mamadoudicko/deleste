@@ -44,7 +44,7 @@ fn models_in(ports: Ports, home: &Path, root: &Path) -> Vec<Item> {
     let mut items = Vec::new();
     for publisher in dirs(ports, root) {
         for folder in dirs(ports, &publisher.path) {
-            let name = format!("{}/{}", publisher.name, folder.name);
+            let name = format!("Model {}/{}", publisher.name, folder.name);
             items.push(model(ports, home, Tool::LmStudio, root, folder.path, &name));
         }
     }

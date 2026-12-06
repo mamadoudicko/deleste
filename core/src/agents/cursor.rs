@@ -172,7 +172,7 @@ fn old_extensions(ports: Ports, home: &Path) -> Vec<Item> {
             action: Kind::OldExtension.action(),
             verdict,
             reason,
-            title: format!("Older version of the extension {}", dir.name),
+            title: format!("Unused version of the extension {}", dir.name),
             place: Some(tilde(&dir.path, home)),
             last_used: ports.fs.mtime(&dir.path),
             bytes: 0,

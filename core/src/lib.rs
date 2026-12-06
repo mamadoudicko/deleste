@@ -1,7 +1,7 @@
 //! Deleste's core: what AI tools store on disk and what is safe to remove.
 //!
 //! This crate does no I/O. Everything it learns about the machine comes
-//! through the traits in [`ports`]; the desktop shell supplies the real ones.
+//! through the traits in [`ports`]; the `adapters` crate supplies the real ones.
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 
 pub mod agents;

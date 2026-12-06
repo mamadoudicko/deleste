@@ -45,11 +45,12 @@ impl Agent for HuggingFace {
     }
 }
 
-/// `models--publisher--name` reads as `publisher/name`. Folders that are
+/// `models--publisher--name` reads as `Model publisher/name`. Folders that are
 /// neither a model nor a dataset are not downloads and are never listed.
 fn download_name(folder: &str) -> Option<String> {
-    let rest = folder
-        .strip_prefix("models--")
-        .or_else(|| folder.strip_prefix("datasets--"))?;
-    Some(rest.replace("--", "/"))
+    if let Some(model) = folder.strip_prefix("models--") {
+        return Some(format!("Model {}", model.replace("--", "/")));
+    }
+    let dataset = folder.strip_prefix("datasets--")?;
+    Some(format!("Dataset {}", dataset.replace("--", "/")))
 }

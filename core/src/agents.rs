@@ -85,7 +85,7 @@ pub(crate) fn worktrees_under(ports: Ports, base: &Path) -> Vec<PathBuf> {
     found
 }
 
-/// One downloaded model: a folder directly or deeper inside `root`.
+/// One downloaded model or dataset, titled `name`: a folder directly or deeper inside `root`.
 pub(crate) fn model(
     ports: Ports,
     home: &Path,
@@ -103,7 +103,7 @@ pub(crate) fn model(
         action: Kind::Model.action(),
         verdict,
         reason,
-        title: format!("Model {name}"),
+        title: name.to_string(),
         place: Some(tilde(&path, home)),
         last_used: last_changed,
         bytes: 0,

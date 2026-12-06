@@ -225,7 +225,7 @@ fn old_versions(ports: Ports, home: &Path) -> Vec<Item> {
             action: Kind::AppVersion.action(),
             verdict,
             reason: reason.clone(),
-            title: format!("Claude Code {}, an older version", version.name),
+            title: format!("Claude Code {}, a version not in use", version.name),
             place: Some(tilde(&version.path, home)),
             last_used: ports.fs.mtime(&version.path),
             bytes: 0,

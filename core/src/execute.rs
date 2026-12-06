@@ -35,6 +35,20 @@ pub struct Receipt {
     pub skipped: Vec<Skipped>,
 }
 
+/// Why a removal stopped. A move to the Trash either happens or doesn't; a
+/// delete can stop half-way through a folder, and the user must be told.
+fn failure(action: Action, nothing_removed_yet: bool, error: &str) -> String {
+    if !nothing_removed_yet {
+        return format!("Only part of it was removed: {error}");
+    }
+    match action {
+        Action::Trash => format!("macOS wouldn't remove it: {error}"),
+        Action::Delete => {
+            format!("It couldn't be deleted completely, so part of it may be gone: {error}")
+        }
+    }
+}
+
 /// `confirmed` are items from the scan the user reviewed.
 ///
 /// `permanent` is the user's explicit choice, made in the review sheet, to
@@ -99,11 +113,7 @@ fn remove_one(
             Action::Delete => remover.delete(&path),
         };
         if let Err(error) = result {
-            let reason = if removed.paths.is_empty() {
-                format!("macOS wouldn't remove it: {error}")
-            } else {
-                format!("Only part of it was removed: {error}")
-            };
+            let reason = failure(removed.action, removed.paths.is_empty(), &error);
             return (removed, Some(reason));
         }
         removed.bytes += bytes;

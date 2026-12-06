@@ -64,7 +64,10 @@ impl Agent for Codex {
 /// A log database or one of its side files, such as `logs_1.sqlite-wal`.
 /// They are only ever removed together.
 fn is_log(name: &str) -> bool {
-    name.starts_with("logs_") && name.contains(".sqlite")
+    name.starts_with("logs_")
+        && [".sqlite", ".sqlite-wal", ".sqlite-shm"]
+            .iter()
+            .any(|ending| name.ends_with(ending))
 }
 
 fn logs(ports: Ports, home: &Path, codex: &Path) -> Option<Item> {
@@ -158,7 +161,8 @@ fn conversation_files(ports: Ports, dir: &Path, deeper: usize, out: &mut Vec<Pat
 
 fn conversation(ports: Ports, home: &Path, root: &Path, path: PathBuf) -> Item {
     let last_used = ports.fs.mtime(&path);
-    let (verdict, reason) = rules::codex_conversation(last_used, ports.clock.now());
+    let (verdict, reason) =
+        rules::codex_conversation(last_used, ports.clock.now(), ports.procs.codex_running());
     Item {
         id: format!("codex-conversation:{}", path.display()),
         tool: Tool::Codex,
