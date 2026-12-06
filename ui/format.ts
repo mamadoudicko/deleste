@@ -1,0 +1,55 @@
+import type { Action, Kind, Tool } from "./api";
+
+/// Sizes in decimal units, the way Finder shows them.
+export function size(bytes: number): string {
+  if (bytes >= 1e9) {
+    const gb = bytes / 1e9;
+    return `${gb >= 100 ? gb.toFixed(0) : gb.toFixed(1)} GB`;
+  }
+  if (bytes >= 1e6) return `${(bytes / 1e6).toFixed(0)} MB`;
+  if (bytes >= 1e3) return `${(bytes / 1e3).toFixed(0)} KB`;
+  return `${bytes} bytes`;
+}
+
+export function ago(then: number | null, now: number): string {
+  if (then === null) return "unknown";
+  const days = Math.floor((now - then) / 86_400);
+  if (days <= 0) return "today";
+  if (days === 1) return "yesterday";
+  return `${days} days ago`;
+}
+
+export function count(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+export const toolName: Record<Tool, string> = {
+  claude_code: "Claude Code",
+  codex: "Codex",
+  cursor: "Cursor",
+};
+
+/// What the user gives up. Every removal states this.
+/// What is lost when each kind of thing is removed.
+const lost: Record<Kind, string> = {
+  conversation: "You won't be able to resume this conversation.",
+  dependency_folder:
+    "Your tools recreate it the next time you install or build in this work copy, which can take a few minutes.",
+  worktree:
+    "Everything in it goes, including changes that were never committed and files git ignores. Its commits and branch stay in the repository.",
+  cache:
+    "The tool rebuilds its caches the next time it opens, which makes that first start slower. Its logs are gone.",
+  old_extension:
+    "The newer version of this extension stays installed. This older copy can only come back by reinstalling it.",
+  app_version: "The version you use stays. This older copy is no longer there to fall back on.",
+  cursor_backup: "It is an old copy; the chats you see in Cursor live in a different file and stay as they are.",
+};
+
+/// What removing an item does, given the user's choice between deleting and the Trash.
+export function consequence(kind: Kind, action: Action, permanent: boolean): string {
+  const how =
+    permanent || action === "delete"
+      ? "Deleted right away. It can't be put back."
+      : "Goes to the Trash. You can put it back until the Trash is emptied.";
+  return `${how} ${lost[kind]}`;
+}
