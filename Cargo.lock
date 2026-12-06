@@ -725,7 +725,7 @@ dependencies = [
 
 [[package]]
 name = "deleste"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "deleste-adapters",
  "deleste-core",
@@ -741,7 +741,7 @@ dependencies = [
 
 [[package]]
 name = "deleste-adapters"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "deleste-core",
  "sysinfo",
@@ -751,7 +751,7 @@ dependencies = [
 
 [[package]]
 name = "deleste-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "deleste-adapters",
  "deleste-core",
@@ -761,7 +761,7 @@ dependencies = [
 
 [[package]]
 name = "deleste-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "proptest",
  "serde",
