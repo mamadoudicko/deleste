@@ -33,6 +33,7 @@ pub struct World {
     resolved: BTreeMap<PathBuf, PathBuf>,
     alive: BTreeSet<u32>,
     cursor_running: bool,
+    codex_running: bool,
     unreadable: BTreeSet<PathBuf>,
 }
 
@@ -273,6 +274,11 @@ impl World {
         self.cursor_running = true;
         self
     }
+
+    pub fn codex_running(mut self) -> Self {
+        self.codex_running = true;
+        self
+    }
 }
 
 impl Fs for World {
@@ -383,6 +389,10 @@ impl Git for World {
 impl Procs for World {
     fn cursor_running(&self) -> bool {
         self.cursor_running
+    }
+
+    fn codex_running(&self) -> bool {
+        self.codex_running
     }
 
     fn pid_alive(&self, pid: u32) -> bool {

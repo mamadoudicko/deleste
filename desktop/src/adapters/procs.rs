@@ -2,6 +2,7 @@
 
 use deleste_core::ports::Procs;
 use std::cell::OnceCell;
+use std::path::Path;
 use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
 
 /// Running apps, looked up once per scan.
@@ -23,14 +24,32 @@ impl RealProcs {
     }
 }
 
+impl RealProcs {
+    /// True when a running program matches, or when programs can't be listed.
+    fn any_program(&self, matches: impl Fn(&Path) -> bool) -> bool {
+        self.system().is_none_or(|system| {
+            system
+                .processes()
+                .values()
+                .any(|process| process.exe().is_some_and(&matches))
+        })
+    }
+}
+
 impl Procs for RealProcs {
     /// When the list of apps can't be read, assume Cursor is open.
     fn cursor_running(&self) -> bool {
-        self.system().is_none_or(|s| {
-            s.processes().values().any(|p| {
-                p.exe()
-                    .is_some_and(|exe| exe.to_string_lossy().contains("/Cursor.app/Contents/"))
-            })
+        self.any_program(|program| program.to_string_lossy().contains("/Cursor.app/Contents/"))
+    }
+
+    /// Codex is its app, or a command-line program whose name starts with "codex".
+    /// When the list of apps can't be read, assume it is running.
+    fn codex_running(&self) -> bool {
+        self.any_program(|program| {
+            program.to_string_lossy().contains("/Codex.app/Contents/")
+                || program
+                    .file_name()
+                    .is_some_and(|name| name.to_string_lossy().starts_with("codex"))
         })
     }
 

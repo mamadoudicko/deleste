@@ -61,6 +61,7 @@ pub trait Git {
 
 pub trait Procs {
     fn cursor_running(&self) -> bool;
+    fn codex_running(&self) -> bool;
     fn pid_alive(&self, pid: u32) -> bool;
 }
 
