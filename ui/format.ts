@@ -40,7 +40,7 @@ export const toolFolders: Record<Tool, string> = {
   cursor: "~/.cursor and ~/Library/Application Support/Cursor",
   open_code: "~/.opencode, ~/.config/opencode and ~/.local/share/opencode",
   ollama: "~/.ollama",
-  lm_studio: "~/.lmstudio",
+  lm_studio: "~/.lmstudio and ~/.cache/lm-studio",
   hugging_face: "~/.cache/huggingface",
 };
 
@@ -51,14 +51,13 @@ export const toolOwnWay: Partial<Record<Tool, string>> = {
   ollama: "To remove one model, run “ollama rm” followed by its name in the Terminal.",
 };
 
-/// What the user gives up. Every removal states this.
-/// What is lost when each kind of thing is removed.
+/// What is lost when each kind of thing is removed. Every removal states this.
 const lost: Record<Kind, string> = {
   conversation: "You won't be able to resume this conversation.",
   dependency_folder:
     "Your tools recreate it the next time you install or build in this work copy, which can take a few minutes.",
   worktree:
-    "Everything in it goes, including changes that were never committed and files git ignores. Its commits and branch stay in the repository.",
+    "Everything in it goes, including changes that were never committed and files git ignores. Commits on its branch stay in the repository; commits on no branch are lost.",
   cache:
     "The tool rebuilds its caches the next time it opens, which makes that first start slower. Its logs are gone.",
   model: "You would have to download this model again to use it.",

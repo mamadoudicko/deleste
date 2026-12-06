@@ -8,7 +8,11 @@ import { cn } from "@/lib/utils";
 const tools = Object.keys(toolName) as Tool[];
 
 // One accent colour, a step lighter for each tool shown, so a new tool needs no colour of its own.
-const shade = (index: number) => `color-mix(in srgb, var(--primary) ${[100, 60, 38, 24, 14][index] ?? 14}%, var(--card))`;
+function shade(index: number, shown: number): string {
+  const lightest = 14;
+  const step = shown > 1 ? (100 - lightest) / (shown - 1) : 0;
+  return `color-mix(in srgb, var(--primary) ${Math.round(100 - index * step)}%, var(--card))`;
+}
 
 const eyebrow = "text-xs font-semibold tracking-wider text-muted-foreground uppercase";
 const stat = "mt-0.5 text-4xl leading-tight font-bold tracking-tight tabular-nums";
@@ -49,13 +53,13 @@ export function Overview({ scan, undecided }: { scan: Scan; undecided: Item[] })
             aria-label={byTool.map((share) => `${toolName[share.tool]} ${size(share.bytes)}`).join(", ")}
           >
             {byTool.map((share, index) => (
-              <span key={share.tool} className="min-w-[3px] basis-0" style={{ flexGrow: share.bytes, background: shade(index) }} />
+              <span key={share.tool} className="min-w-[3px] basis-0" style={{ flexGrow: share.bytes, background: shade(index, byTool.length) }} />
             ))}
           </div>
           <ul className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
             {byTool.map((share, index) => (
               <li key={share.tool}>
-                <span className="mr-1.5 inline-block size-2 rounded-full" style={{ background: shade(index) }} />
+                <span className="mr-1.5 inline-block size-2 rounded-full" style={{ background: shade(index, byTool.length) }} />
                 {toolName[share.tool]} <strong className="font-semibold text-foreground">{size(share.bytes)}</strong>
               </li>
             ))}

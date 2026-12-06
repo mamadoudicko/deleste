@@ -1,5 +1,5 @@
-//! The desktop shell: builds the real adapters, hands them to the core, and
-//! shows the result in a window and in the menu bar. No rules live here.
+//! The desktop shell: runs the core on the real adapters and shows the
+//! result in a window and in the menu bar. No rules live here.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 
