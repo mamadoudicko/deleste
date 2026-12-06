@@ -208,6 +208,32 @@ pub fn old_app_version() -> Judged {
     )
 }
 
+const CODEX_IS_RUNNING: &str = "Codex is running. Quit it, then click Scan Again.";
+
+/// Codex's diagnostic logs: they hold no conversations and Codex starts them
+/// again. Kept while Codex runs, because it has the files open.
+pub fn codex_logs(codex_running: bool) -> Judged {
+    if codex_running {
+        return judged(Verdict::Keep, CODEX_IS_RUNNING);
+    }
+    judged(
+        Verdict::Safe,
+        "Diagnostic logs. They hold no conversations, and Codex starts them again.",
+    )
+}
+
+/// Codex's temporary folder. Never Safe: nothing published says what Codex
+/// expects to find there.
+pub fn codex_temporary_files(codex_running: bool) -> Judged {
+    if codex_running {
+        return judged(Verdict::Keep, CODEX_IS_RUNNING);
+    }
+    judged(
+        Verdict::Ask,
+        "Temporary files Codex left behind. Codex doesn't document whether it reuses them.",
+    )
+}
+
 pub const HOUR: i64 = 3_600;
 
 /// A Codex conversation. Codex doesn't say which one is open, so one that
@@ -434,6 +460,14 @@ mod tests {
         assert_eq!(old_extension(false, true).0, Safe);
         // Cursor's list alone is not proof enough to select it for the user.
         assert_eq!(old_extension(false, false).0, Ask);
+    }
+
+    #[test]
+    fn codex_logs_and_temporary_files_are_kept_while_codex_runs() {
+        assert_eq!(codex_logs(true).0, Keep);
+        assert_eq!(codex_logs(false).0, Safe);
+        assert_eq!(codex_temporary_files(true).0, Keep);
+        assert_eq!(codex_temporary_files(false).0, Ask);
     }
 
     #[test]

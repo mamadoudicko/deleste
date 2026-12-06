@@ -32,6 +32,8 @@ impl Agent for Codex {
                     .map(|path| conversation(ports, home, &root, path)),
             );
         }
+        items.extend(logs(ports, home, &codex));
+        items.extend(temporary_files(ports, home, &codex));
         Found {
             items,
             worktrees: worktrees_under(ports, &codex.join("worktrees")),
@@ -49,13 +51,94 @@ impl Agent for Codex {
             let category = match e.name.as_str() {
                 "sessions" | "archived_sessions" => CONVERSATIONS,
                 "worktrees" => WORK_COPIES,
-                name if name.starts_with("logs_") => "Logs",
+                name if is_log(name) => "Logs",
+                ".tmp" => "Temporary files",
                 _ => OTHER,
             };
             out.push((category, ports.fs.size(&e.path)));
         }
         out
     }
+}
+
+/// A log database or one of its side files, such as `logs_1.sqlite-wal`.
+/// They are only ever removed together.
+fn is_log(name: &str) -> bool {
+    name.starts_with("logs_") && name.contains(".sqlite")
+}
+
+fn logs(ports: Ports, home: &Path, codex: &Path) -> Option<Item> {
+    let targets: Vec<Target> = files(ports, codex)
+        .into_iter()
+        .filter(|file| is_log(&file.name))
+        .map(|file| Target {
+            path: file.path,
+            root: codex.to_path_buf(),
+        })
+        .collect();
+    let (verdict, reason) = rules::codex_logs(ports.procs.codex_running());
+    rebuilt(
+        ports,
+        home,
+        codex,
+        "logs",
+        "Codex’s logs",
+        (verdict, reason),
+        targets,
+    )
+}
+
+fn temporary_files(ports: Ports, home: &Path, codex: &Path) -> Option<Item> {
+    let targets: Vec<Target> = dirs(ports, codex)
+        .into_iter()
+        .filter(|dir| dir.name == ".tmp")
+        .map(|dir| Target {
+            path: dir.path,
+            root: codex.to_path_buf(),
+        })
+        .collect();
+    let judged = rules::codex_temporary_files(ports.procs.codex_running());
+    rebuilt(
+        ports,
+        home,
+        codex,
+        "tmp",
+        "Codex’s temporary files",
+        judged,
+        targets,
+    )
+}
+
+/// One item for a group of things Codex makes again by itself.
+fn rebuilt(
+    ports: Ports,
+    home: &Path,
+    codex: &Path,
+    name: &str,
+    title: &str,
+    (verdict, reason): rules::Judged,
+    targets: Vec<Target>,
+) -> Option<Item> {
+    if targets.is_empty() {
+        return None;
+    }
+    Some(Item {
+        id: format!("codex-{name}:{}", codex.display()),
+        tool: Tool::Codex,
+        kind: Kind::Cache,
+        action: Kind::Cache.action(),
+        verdict,
+        reason,
+        title: title.to_string(),
+        place: Some(tilde(codex, home)),
+        last_used: targets
+            .iter()
+            .filter_map(|target| ports.fs.mtime(&target.path))
+            .max(),
+        bytes: 0,
+        resume: None,
+        targets,
+    })
 }
 
 fn conversation_files(ports: Ports, dir: &Path, deeper: usize, out: &mut Vec<PathBuf>) {

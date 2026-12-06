@@ -854,6 +854,39 @@ mod tests {
     }
 
     #[test]
+    fn codex_logs_go_together_and_nothing_else_in_its_folder_is_listed() {
+        let w = World::new()
+            .sized(".codex/logs_1.sqlite", 70)
+            .sized(".codex/logs_1.sqlite-wal", 20)
+            .sized(".codex/logs_1.sqlite-shm", 1)
+            .sized(".codex/.tmp/a/b", 100)
+            .sized(".codex/state_5.sqlite", 9)
+            .sized(".codex/auth.json", 1)
+            .sized(".codex/plugins/tool", 30);
+        let scan = scan_again(&w);
+        let logs = item(&scan, "codex-logs");
+        assert_eq!(
+            (logs.verdict, logs.bytes, logs.targets.len()),
+            (Verdict::Safe, 91, 3)
+        );
+        let temporary = item(&scan, "codex-tmp");
+        assert_eq!((temporary.verdict, temporary.bytes), (Verdict::Ask, 100));
+        let listed: Vec<_> = scan
+            .items
+            .iter()
+            .flat_map(|i| &i.targets)
+            .map(|t| t.path.file_name().unwrap().to_str().unwrap())
+            .collect();
+        assert!(!listed
+            .iter()
+            .any(|name| ["state_5.sqlite", "auth.json", "plugins"].contains(name)));
+
+        let scan = scan_again(&w.codex_running());
+        assert_eq!(item(&scan, "codex-logs").verdict, Verdict::Keep);
+        assert_eq!(item(&scan, "codex-tmp").verdict, Verdict::Keep);
+    }
+
+    #[test]
     fn a_claude_code_conversation_says_when_claude_code_removes_it() {
         let w = World::new()
             .file(".claude/settings.json", br#"{"cleanupPeriodDays":60}"#, 3)

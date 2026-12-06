@@ -146,6 +146,8 @@ pub fn is_approved_root(root: &Path, home: &Path) -> bool {
         cursor_support(home),
         cursor_extensions(home),
         claude_versions(home),
+        // Only its logs and temporary files are ever listed from the folder itself.
+        codex.clone(),
         codex.join("sessions"),
         codex.join("archived_sessions"),
     ];
@@ -225,6 +227,7 @@ mod tests {
             "/Users/a/Library/Application Support/Cursor",
             "/Users/a/.cursor/extensions",
             "/Users/a/.local/share/claude/versions",
+            "/Users/a/.codex",
             "/Users/a/.codex/sessions",
             "/Users/a/.codex/archived_sessions",
         ] {
@@ -235,7 +238,6 @@ mod tests {
             "/Users/a/Library",
             "/Users/a/.local/share/claude",
             "/Users/a/.local/share",
-            "/Users/a/.codex",
             "/Users/a/.cursor",
             "/Users/b/.cursor/extensions",
         ] {
