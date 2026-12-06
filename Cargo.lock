@@ -727,17 +727,36 @@ dependencies = [
 name = "deleste"
 version = "0.1.0"
 dependencies = [
+ "deleste-adapters",
  "deleste-core",
  "serde",
  "serde_json",
- "sysinfo",
  "tauri",
  "tauri-build",
  "tauri-plugin-autostart",
  "tauri-plugin-notification",
  "tauri-plugin-single-instance",
  "tempfile",
+]
+
+[[package]]
+name = "deleste-adapters"
+version = "0.1.0"
+dependencies = [
+ "deleste-core",
+ "sysinfo",
+ "tempfile",
  "trash",
+]
+
+[[package]]
+name = "deleste-cli"
+version = "0.1.0"
+dependencies = [
+ "deleste-adapters",
+ "deleste-core",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

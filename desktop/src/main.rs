@@ -3,11 +3,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 
-mod adapters;
 mod commands;
 mod menu_bar;
 mod notify;
-mod removed_log;
 mod scanning;
 mod settings;
 mod state;
@@ -32,7 +30,7 @@ fn print_scan() {
         eprintln!("HOME is not set");
         std::process::exit(1);
     };
-    match serde_json::to_string_pretty(&scanning::scan_now(&home)) {
+    match serde_json::to_string_pretty(&deleste_adapters::scan_now(&home)) {
         Ok(json) => println!("{json}"),
         Err(error) => eprintln!("{error}"),
     }

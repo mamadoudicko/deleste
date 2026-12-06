@@ -1,11 +1,7 @@
-use crate::adapters::{RealClock, RealFs, RealGit, RealProcs, RealRemover};
-use crate::removed_log::log_removed;
 use crate::state::{home_dir, lock, AppState};
-use deleste_core::domain::{repository_of, Action, Item, Kind};
-use deleste_core::execute::{execute, Receipt};
-use deleste_core::ports::{Clock, Ports};
-use std::collections::BTreeSet;
-use std::path::Path;
+use deleste_adapters::remove_reviewed;
+use deleste_core::domain::Item;
+use deleste_core::execute::Receipt;
 use tauri::{AppHandle, Manager};
 
 /// Removes the items the user confirmed. Only ids from the scan the window is
@@ -34,35 +30,10 @@ pub fn remove(
             .cloned()
             .collect()
     };
-    let (fs, procs, clock) = (RealFs::new(&home), RealProcs::default(), RealClock);
-    let ports = Ports {
-        fs: &fs,
-        git: &RealGit,
-        procs: &procs,
-        clock: &clock,
-    };
-    let receipt = execute(ports, &RealRemover, &home, &confirmed, permanent);
-    log_removed(&state.data_dir, clock.now(), &receipt);
-    forget_deleted_worktrees(&confirmed, &receipt);
-    Ok(receipt)
-}
-
-/// After a work copy was deleted for good, lets git drop its record of it.
-/// Not after a move to the Trash: putting it back must still work.
-fn forget_deleted_worktrees(confirmed: &[Item], receipt: &Receipt) {
-    let deleted = |item: &&Item| {
-        receipt
-            .removed
-            .iter()
-            .any(|removed| removed.id == item.id && removed.action == Action::Delete)
-    };
-    let repositories: BTreeSet<&Path> = confirmed
-        .iter()
-        .filter(|item| item.kind == Kind::Worktree)
-        .filter(deleted)
-        .filter_map(|item| repository_of(&item.targets.first()?.root))
-        .collect();
-    for repository in repositories {
-        RealGit::forget_deleted_worktrees(repository);
-    }
+    Ok(remove_reviewed(
+        &home,
+        &state.data_dir,
+        &confirmed,
+        permanent,
+    ))
 }

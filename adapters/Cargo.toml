@@ -1,0 +1,17 @@
+[package]
+name = "deleste-adapters"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Deleste's adapters: the real disk, git, running apps, clock and removal behind the core's ports."
+
+[dependencies]
+deleste-core = { path = "../core" }
+sysinfo = "0.40.5"
+trash = "5.4.0"
+
+[dev-dependencies]
+tempfile = "3.27.0"
+
+[lints]
+workspace = true

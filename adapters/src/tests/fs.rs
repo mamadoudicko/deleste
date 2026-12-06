@@ -1,5 +1,5 @@
 use super::sandbox;
-use crate::adapters::RealFs;
+use crate::RealFs;
 use deleste_core::ports::{EntryKind, Fs};
 use std::fs;
 use std::os::unix::fs::symlink;

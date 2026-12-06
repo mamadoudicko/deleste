@@ -1,5 +1,5 @@
 use super::{allowed, sandbox};
-use crate::adapters::RealRemover;
+use crate::RealRemover;
 use deleste_core::ports::Remover;
 use std::fs;
 use std::os::unix::fs::symlink;

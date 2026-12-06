@@ -1,4 +1,4 @@
-use crate::adapters::RealProcs;
+use crate::RealProcs;
 use deleste_core::ports::Procs;
 
 #[test]

@@ -1,5 +1,5 @@
 use super::sandbox;
-use crate::adapters::RealGit;
+use crate::RealGit;
 use deleste_core::ports::Git;
 use std::fs;
 use std::process::Command;

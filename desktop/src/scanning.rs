@@ -1,15 +1,13 @@
 //! Running a scan with the real adapters and showing what it found.
 
-use crate::adapters::{RealClock, RealFs, RealGit, RealProcs};
 use crate::menu_bar::show_in_menu_bar;
 use crate::notify::notify;
 use crate::state::{home_dir, lock, AppState};
+use deleste_adapters::scan_now;
 use deleste_core::format_bytes;
-use deleste_core::ports::Ports;
-use deleste_core::scan::{scan as scan_disk, Scan};
+use deleste_core::scan::Scan;
 use deleste_core::watch;
 use serde::Serialize;
-use std::path::Path;
 use tauri::{AppHandle, Manager};
 
 /// What the window shows after a scan.
@@ -23,20 +21,6 @@ pub struct ScanView {
     low: bool,
     watch: bool,
     permanent: bool,
-}
-
-/// A read-only look at the disk.
-pub fn scan_now(home: &Path) -> Scan {
-    let (fs, procs) = (RealFs::new(home), RealProcs::default());
-    scan_disk(
-        Ports {
-            fs: &fs,
-            git: &RealGit,
-            procs: &procs,
-            clock: &RealClock,
-        },
-        home,
-    )
 }
 
 /// Scans, remembers the result, and refreshes the menu bar.
