@@ -1,0 +1,53 @@
+name: Skill program
+
+# Builds the command-line program the skill runs, for both kinds of Mac, and
+# commits it into the skill folder. A person never builds the published copy.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      - name: Test before building
+        run: cargo test -p deleste-core -p deleste-adapters -p deleste-cli
+      - name: Build for Apple silicon and Intel
+        run: |
+          cargo build --release --locked -p deleste-cli --target aarch64-apple-darwin
+          cargo build --release --locked -p deleste-cli --target x86_64-apple-darwin
+      - name: Join them into one program
+        run: |
+          mkdir -p skills/deleste/bin
+          lipo -create -output skills/deleste/bin/deleste-cli \
+            target/aarch64-apple-darwin/release/deleste-cli \
+            target/x86_64-apple-darwin/release/deleste-cli
+          chmod 755 skills/deleste/bin/deleste-cli
+          (cd skills/deleste/bin && shasum -a 256 deleste-cli > deleste-cli.sha256)
+          echo "${GITHUB_SHA}" > skills/deleste/bin/built-from-commit
+      # A signed record that this file came from this workflow and this commit.
+      # GitHub offers it for public repositories.
+      - name: Attest where the program came from
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: skills/deleste/bin/deleste-cli
+      - name: Commit the program into the skill
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add skills/deleste/bin
+          git diff --cached --quiet && exit 0
+          git commit -m "skill: program built from ${GITHUB_SHA::7}"
+          git push origin main
