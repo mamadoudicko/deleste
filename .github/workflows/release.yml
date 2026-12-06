@@ -1,0 +1,41 @@
+name: Release
+
+# Pushing a tag such as v0.2.0 builds the app and packs the skill from that
+# tag, attests both, and publishes them as a release with their checksums.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  release:
+    runs-on: macos-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: rustup component add rustfmt clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: npm ci
+      - run: npm run build
+      - run: npm run check
+      - run: npm run tauri build
+      - name: Gather the files
+        run: |
+          mkdir out
+          cp target/release/bundle/dmg/*.dmg out/
+          # The skill as it is in this tag, with the program a workflow built.
+          tar -czf "out/deleste-skill-${GITHUB_REF_NAME#v}.tar.gz" -C skills deleste
+          (cd out && shasum -a 256 * > SHA256SUMS.txt)
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: out/*
+      - run: gh release create "$GITHUB_REF_NAME" out/* --title "Deleste ${GITHUB_REF_NAME#v}" --generate-notes
