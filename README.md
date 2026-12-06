@@ -33,7 +33,7 @@ Deleste lists these for removal:
 | Codex conversations | Deleted, or moved to the Trash if you prefer | Never: always Ask |
 | Codex's logs (`logs_*.sqlite` with their side files) | Deleted | Codex is not running |
 | Codex's temporary files (`~/.codex/.tmp`) | Deleted | Never: always Ask, and Keep while Codex runs |
-| Whole work copies created by agents | Deleted, or moved to the Trash if you prefer | Never: always Ask. The row says whether git found changes that were never committed. If some commits were never pushed, the row says so. Its commits and branch stay in the repository. After a permanent removal, Deleste asks git to drop its record of the folder (`git worktree prune`) |
+| Whole work copies created by agents | Deleted, or moved to the Trash if you prefer | Never: always Ask. The row says whether git found changes that were never committed. If some commits were never pushed, the row says so, and whether they sit on a branch (they stay in the repository) or on none (they would be lost). Git keeps a record of the removed folder; `git worktree prune` in the repository clears it, but only run it once no work copy of that repository is waiting in the Trash, because it forgets those too |
 | OpenCode's logs | Deleted | OpenCode is not running |
 | OpenCode's undo snapshots | Deleted, or moved to the Trash if you prefer | Never: always Ask, and Keep while OpenCode runs |
 | Models downloaded by LM Studio or Hugging Face tools, one row each | Deleted, or moved to the Trash if you prefer | Never: always Ask |
@@ -97,11 +97,11 @@ On a Mac with an Intel processor, or to avoid the warning altogether, build Dele
 cargo install --git https://github.com/mamadoudicko/deleste deleste-cli
 
 deleste-cli scan            # a numbered list; changes nothing
-deleste-cli remove 1 2 5-8  # move those numbers to the Trash
-deleste-cli remove 3 --permanent   # delete for good instead
+deleste-cli remove 1 2 5-8  # remove those numbers as the list says for each
+deleste-cli remove 3 --permanent   # delete for good, whatever the list says
 ```
 
-Keep items get no number, so they can't be chosen. `remove` only accepts numbers from the last list, refuses a list older than 30 minutes, and leaves alone anything that changed since it was shown. From the command line the default is the Trash.
+Keep items get no number, so they can't be chosen. The last column of the list says what removal does to each item: most go to the Trash, and what a tool recreates (caches, logs, dependency folders) is deleted. `remove` only accepts numbers from the last list, refuses a list older than 30 minutes, refuses any option it doesn't know, and leaves alone anything that changed since it was shown. The list is kept in `cli-scan.json` next to `removed.log`, with the titles and paths it showed.
 
 To let a coding agent do this for you, copy `skills/deleste` into your agent's skills folder (for Claude Code: `~/.claude/skills/`). The skill shows you the list, asks which numbers you want, and never chooses for you.
 

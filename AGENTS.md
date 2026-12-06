@@ -11,7 +11,7 @@ A small macOS app that shows what AI tools store on disk and removes some of it 
 ## Layout and the one dependency rule
 
 - `core` holds every rule and does no I/O. It may depend only on `serde` and `serde_json`. It reaches the machine through the traits in `ports.rs`.
-- `adapters` holds the real adapters, one file per port, with their tests in `tests/`. It is shared by the two shells, so the app and the command line remove things the same way.
+- `adapters` holds the real adapters, one file per port, with their tests in `tests/`, plus `machine.rs` (a scan or a removal on the real Mac) and `removed_log.rs`. It is shared by the two shells, so the app and the command line remove things the same way.
 - `desktop` is the Tauri shell. No rules there. `commands/` has one file per group of calls from the window, `tests/` the shell's tests (kept apart from the code), and each other concern its own small file (`scanning`, `menu_bar`, `watch`, `settings`, `state`).
 - `cli` is the shell without a window: a numbered list and removal by number. `skills/deleste` tells a coding agent how to run it; it must never describe a way to remove files other than `deleste-cli`.
 - `ui` is the window, in React with shadcn/ui. It renders what Rust returns. `api.ts` is the only file that imports `@tauri-apps/api`. State lives in `ui/hooks`, one hook per file; `ui/components/ui` is shadcn's generated code (add more with `npx shadcn add`); colours are set in `ui/index.css`.
@@ -19,9 +19,9 @@ A small macOS app that shows what AI tools store on disk and removes some of it 
 ## Safety rules that must hold
 
 1. Unknown, unreadable or recent is never Safe. It is Ask, so the user can still decide. Keep is only for what is in use right now, or a folder git can't vouch for. A tool being open is not enough for Keep: only the files it is using are kept.
-2. Only `Remover` removes anything, and it accepts only `AllowedPath`. The one other write is `git worktree prune`, run after a work copy was deleted for good, so git drops its record of a folder that no longer exists.
+2. Only `Remover` removes anything, and it accepts only `AllowedPath`.
 3. Approved folders are listed in `domain.rs`. Do not widen them without asking.
-4. Removal is permanent by default, because the point is to give space back. The review sheet always shows the "Delete permanently" choice and says what can't be put back; unticking it sends everything except folders a tool recreates to the Trash. The choice is remembered in `settings.rs`.
+4. Removal is permanent by default, because the point is to give space back. The review sheet always shows the "Delete permanently" choice and says what can't be put back; unticking it sends everything except folders a tool recreates to the Trash. The choice is remembered in `settings.rs`. The command line has no sheet, so there the Trash is the default and `--permanent` is the explicit choice.
 5. Links are never followed.
 6. `execute` checks each item again and skips anything that changed since the scan.
 7. Nothing is ever removed automatically, and the app makes no network calls.
